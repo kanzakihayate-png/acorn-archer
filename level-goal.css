@@ -1,0 +1,38 @@
+/* 大廳右列留出章節切換與冒險按鈕的空間。 */
+.dock.right:has([data-action=levelGoal]){top:174px;gap:15px}
+.compact .dock.right:has([data-action=levelGoal]){gap:13px}
+.compact.tall .dock.right:has([data-action=levelGoal]){top:calc(170px - min(24px,var(--extra)*.35));gap:calc(10px + min(11px,var(--extra)*.17))}
+.medal[data-action=levelGoal]>.icon{rotate:4deg}
+.compact .medal[data-action=levelGoal]>.icon{height:44px;width:44px;margin-top:-4px}
+.compact .medal[data-action=levelGoal] .caption{letter-spacing:.1px;font-size:11.5px}
+.sheet.goalSheet{width:324px;height:min(715px,calc(555px + var(--extra,0px)));display:flex;flex-direction:column;gap:9px;padding:33px 13px 21px}
+.goalBanner{position:relative;isolation:isolate;flex:none;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 0 10px 100px;color:#fffadb;background:radial-gradient(circle at 20% 48%,#fff2b5 0 32px,#ffd57f 33px 37px,#ffe7874d 38px,transparent 60px),linear-gradient(125deg,#30797b,#163f51 74%);border:2px solid var(--ink);box-shadow:inset 0 0 0 2px #91d3af,inset 0 -10px 25px #0925399c;border-radius:13px;text-shadow:0 2px #123032}
+.goalBanner:before{content:"";position:absolute;inset:0;z-index:-1;background:#a0e4c6;opacity:.28;clip-path:polygon(0 50%,5% 21%,10% 50%,7% 50%,13% 77%,19% 65%,34% 85%,42% 39%,46% 61%,44% 61%,49% 82%,63% 90%,81% 85%,89% 58%,93% 72%,91% 72%,95% 86%,91% 55%,94% 55%,98% 23%,100% 40%,100% 100%,0 100%)}
+.goalBanner:after{content:"✦";color:#fffbc1;position:absolute;left:10px;top:12px;font-size:14px;line-height:1;text-shadow:11px 49px #fff9ae,78px -6px #fffbd7,103px 9px #ffd56a,244px 9px #ffd56a,262px 45px #fff9ae}
+.goalPortrait{position:absolute;left:10px;bottom:-6px;width:99px;filter:drop-shadow(0 2px 1px #082628aa)}
+.goalPortrait .icon{width:100%;height:auto}
+.goalBanner strong{color:#ffdf75;font-size:22px;letter-spacing:1px;line-height:1.22}
+.goalBanner>span{font-size:13px}
+.goalSummary{display:flex;align-items:center;gap:5px;height:23px;background:#10292e;border:1px solid #7fa981;border-radius:13px;padding:0 12px;font-size:12px;color:#e9f4d5}
+.goalSummary b{color:#ffdb6e;font-size:14px;font-variant-numeric:tabular-nums}
+.goalTrack{flex:1;min-height:0;position:relative;padding:6px 5px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#96562e #efc688;background:#d09e63;box-shadow:inset 0 2px 5px #7f4325aa;border:2px solid #8a4a27;border-radius:13px}
+.goalRow{display:grid;grid-template-columns:45px 1fr 44px 34px;align-items:center;gap:8px;height:60px;padding:0 7px;background:linear-gradient(#fff9dc,#ffe5af);box-shadow:inset 0 2px #fffde9,0 2px #7341247a;border:1.8px solid #925629;border-radius:10px}
+.goalRow+.goalRow{margin-top:5px}
+.goalLevel{display:flex;align-items:baseline;justify-content:center;width:44px;line-height:40px;color:#fff5bf;font-size:16px;text-shadow:0 1px 0 #352117;background:linear-gradient(#4796a1,#285266);border:2px solid #432a1a;box-shadow:inset 0 0 0 2px #aadad2,0 2px #a46638;border-radius:50%}
+.goalLevel span{font-size:10px;margin-left:1px}
+.goalBar{border-radius:10px;height:18px;position:relative;isolation:isolate;border:1.8px solid #482612;background:#68422f;display:grid;place-content:center;color:#fffce9;box-shadow:0 1px #fffefa;overflow:hidden}
+.goalBar i{position:absolute;inset:0 auto 0 0;z-index:-1;background:linear-gradient(#ffd568,#ed9e34);border-radius:8px}
+.goalBar b{font-size:12px;line-height:14px;paint-order:stroke fill;-webkit-text-stroke:2.6px #3a2214;font-variant-numeric:tabular-nums}
+.goalShard{position:relative;display:grid;place-items:center;border-radius:10px;border:2px solid #442a31;width:43px;height:43px;background:linear-gradient(140deg,#fff5dc,#d899ff 48%,#8958bd);box-shadow:inset 0 0 0 1.5px #fbe8ff,0 2px #723e37}
+.goalShard .icon{width:31px;height:31px;translate:-2px -3px}
+.goalShard b{position:absolute;right:2px;bottom:0;font-size:13px;line-height:1.1;color:#fffce2;paint-order:stroke fill;-webkit-text-stroke:3px #311825}
+.goalState{display:grid;place-items:center;font-size:13px;color:#17624c}
+.goalState .icon{height:24px;width:24px}
+.goalRow[data-status=ready]{background:linear-gradient(#fffed6,#ffda7d);border-color:#92410d;box-shadow:inset 0 0 0 2px #fff9bc,0 2px #934417}
+.goalRow[data-status=ready] .goalLevel{background:linear-gradient(#f09932,#b34018);box-shadow:inset 0 0 0 2px #ffe47c,0 2px #9d541a}
+.goalRow[data-status=ready] .goalShard{box-shadow:inset 0 0 0 1.5px #fbe8ff,0 2px #723e37,0 0 8px 3px #fff9ac}
+.goalRow:not([data-status=locked]) .goalBar i{background:linear-gradient(#a7e85e,#44af63)}
+.goalRow[data-status=claimed]{background:#e4e4bf}
+.goalRow[data-status=claimed] :is(.goalShard,.goalLevel){filter:saturate(.55)}
+.goalRow[data-status=claimed] .goalState .icon{width:29px;height:29px}
+.goalSheet .goalClaim{align-self:center;min-width:168px;flex:none;margin:0;font-size:18px;height:43px}

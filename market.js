@@ -1,5 +1,5 @@
 'use strict';
-window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruinsPending=()=>false,today,clock,isShop,pageId,syncShop,energyCap=()=>ACORN_OPERATIONS.energy.cap},platform){
+window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,compactNumber=fmt,runeReady,ruinsPending=()=>false,today,towerTickets,clock,isShop,pageId,syncShop,energyCap=()=>ACORN_OPERATIONS.energy.cap,taskEvent},platform){
   const {energy}=ACORN_OPERATIONS;
   const stock={
     scrolls:['scroll','強化卷軸','冒險掉落，也可在裝備頁自行拆解重複裝備。','equip','強化裝備'],
@@ -16,7 +16,7 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
   const itemId=key=>Number(key.slice(4));
   const resource=id=>OfferLedger.wallet[id]||'item'+id;
   const name=key=>stock[key]?.[1]||shop.itemNames[itemId(key)];
-  const goodsIcons={125:'shovel',147:'shovel',154:'gem',182:'scroll',185:'star',220:'gem',245:'gem',
+  const goodsIcons={125:'shovel',147:'promiseShovel',154:'gem',182:'scroll',185:'star',220:'gem',245:'gem',
     150110:'acorn',150210:'acorn',3501:'chest',3502:'chest',3503:'chest',5105:'cards',5106:'cards'};
   function icon(key){
     if(stock[key])return I(stock[key][0]);
@@ -70,7 +70,7 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
     chapterIndex+=step;
     root.querySelector('.shopCarousel').innerHTML=pack();
   }
-  const countdown=p=>`<time data-reset="${p}"></time>`;
+  const countdown=(p,free=false)=>`<time data-reset="${p}"${free?' data-free="1"':''}></time>`;
   // 距離下次每日、每週一或每月一日午夜重置的時間。任務頁共用。
   function resetLeft(p){
     const now=platform.clock.now(),d=new Date(now);
@@ -82,7 +82,7 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
   }
   function tick(){
     for(const el of root.querySelectorAll('[data-reset]')){
-      const text=resetLeft(el.dataset.reset)+' 更新';
+      const text=resetLeft(el.dataset.reset)+(el.dataset.free?' 後免費':' 更新');
       if(el.textContent!==text)el.textContent=text;
     }
   }
@@ -90,9 +90,12 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
     const rows=shop.daily.map((o,i)=>{
       const [[k,v]]=gifts(o),state=reason(o,shownDay),left=stockLeft(o,shownDay);
       const discount=o.discount?o.discount/10+' 折':'';
-      return B('buy:'+i,`<b>${o.name}</b>${icon(k)}${discount?'<em>'+discount+'</em>':''}
-        <small>× ${fmt(v)}　剩 ${left}</small>
-        <span class="shopBuy">${state||cost(o)}</span>`,'shopProduct','',!!state);
+      const quota=left?'還可購買 '+left+' 次':'今日已售罄';
+      const quantity=v>1?'<span class="goodsQty">'+fmt(v)+'</span>':'';
+      return B('buy:'+i,`<b>${o.name}</b><span class="goodsArt">${icon(k)}${quantity}</span>
+        ${discount?'<em>'+discount+'</em>':''}<small>${quota}</small>
+        <span class="shopBuy">${left&&state?state:cost(o)}</span>`,'shopProduct',
+        [o.name+' × '+fmt(v),discount,quota,labelsByKey[o.cost]+' '+fmt(o.price),left&&state].filter(Boolean).join('，'),!!state);
     }).join('');
     const supplies=shop.supplies.map((o,i)=>{
       if(o.id===shop.freeKeyId)return '';
@@ -103,39 +106,54 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
       <b>每日商店</b>${countdown('day')}</div>
       <div class="shopShelf">${rows}</div><div class="shopSupplies">${supplies}</div>`;
   }
+  // 按鈕下排顯示實際報價。補買只報差額，仍由既有交易頁確認。
+  function drawButton(action,label,price,description,disabled=false){
+    return B(action,`<b>${label}</b><span class="drawCost">${price}</span>`,
+      'btn green shopDraw',label+'，'+description,disabled);
+  }
+  function batchButton(gear,n){
+    const have=gear?data.keys:data.wishStones;
+    const price=Math.max(0,n-have)*(gear?equipment.crate.keyPrice:seals.gemPrice);
+    const stock=have?I(gear?'crateKey':'star')+compactNumber(have)+'/'+n:'';
+    const extra=price?I('gem')+'×'+fmt(price):'';
+    const desc=(gear?'寶箱鑰匙':'祈願石')+'持有 '+fmt(have)+'，需要 '+n+
+      (price?'，需確認補購 '+fmt(price)+' 鑽石':'');
+    return drawButton((gear?'openCrate:':'sealDraw:')+n,(gear?'抽 ':'祈願 ')+n+' 次',
+      [stock,extra].filter(Boolean).join(' + '),desc);
+  }
   function sideBoxes(){
     return '<div class="sideCrates">'+equipment.sideCrates.map((o,i)=>{
       const {free,streak,blocked}=GrowthMath.sideState(data,i,shownDay,platform.clock.week());
-      const qty=data[o.item],method=blocked?'請確認日期':free?'免費抽一次':qty?icon(o.item)+' × 1':cost(o)+' 抽一次';
+      const qty=data[o.item],method=blocked?'blocked':free?'free':qty?'item':'gems';
+      const price=blocked?'請確認日期':free?'免費':qty?icon(o.item)+compactNumber(qty)+'/1':icon(o.cost)+'×'+fmt(o.price);
+      const desc=blocked||free?price:qty?name(o.item)+'持有 '+fmt(qty)+'，需要 1':'需確認花費 '+fmt(o.price)+' 鑽石';
       const [low,high]=o.grades.map(j=>equipment.grades[j]);
-      const note=o.pity?'最多 '+(o.pity+1-streak)+' 抽必得'+high:low+' 或 '+high;
-      return `<div class="sideBox ${o.id}" data-method="${blocked?'blocked':free?'free':qty?'item':'gems'}">
-        <b>${o.name}</b>${B('sideRates:'+i,'i','poolInfo',o.name+'機率')}
-        <span class="poolArt">${I('chest')}${icon(o.item)}</span>
-        <span class="poolKeys">${icon(o.item)} × ${fmt(qty)}</span>
-        <small>${note}</small>
-        ${free?'<span class="poolFree">'+(o.freePeriod==='day'?'每日':'每週')+'免費 1 次</span>':countdown(o.freePeriod)}
-        ${B('sideDraw:'+i,method,'shopBuy','',blocked)}</div>`;
+      const note=o.pity?`<small class="poolPity"><em>${o.pity+1-streak}</em> 次內必得<span class="grade${o.grades[1]}">${high}</span>裝備</small>`:'';
+      const timer=blocked?'日期異常':free?(o.freePeriod==='day'?'每日':'每週')+'免費 1 次':countdown(o.freePeriod,true);
+      return `<div class="sideBox ${o.id}" data-method="${method}">
+        <b>${o.name}</b>${B('sideRates:'+i,'!','poolInfo',o.name+'機率')}
+        <small class="poolContents">含 1 件<span class="grade${o.grades[0]}">${low}</span>或<span class="grade${o.grades[1]}">${high}</span>裝備</small>
+        <span class="poolArt" aria-hidden="true">${I('chest')}</span>${note}
+        <span class="poolFree">${timer}</span>
+        ${drawButton('sideDraw:'+i,'抽 1 次',price,o.name+'，'+desc,blocked)}</div>`;
     }).join('')+'</div>';
   }
   function drawSection(gear){
-    const pool=gear?equipment.crate:seals,k=gear?'keys':'wishStones';
+    const pool=gear?equipment.crate:seals;
     const free=shop.supplies.findIndex(o=>o.id===shop.freeKeyId);
     const left=stockLeft(shop.supplies[free],shownDay),blocked=reason(shop.supplies[free],shownDay);
     const pity=gear?null:RelicWish.remaining(data);
     const top=gear?'裝備寶箱':'聖物祈願';
-    const info=gear?(data.crateStreak===pool.pity?'下一箱必得'+equipment.grades[2]:'再開 '+(pool.pity+1-data.crateStreak)+' 箱內必得'+equipment.grades[2]):
-      pity.epic+' 次內史詩 · '+pity.legend+' 次內傳說或神話';
-    const action=gear?'openCrate':'sealDraw';
-    const draws=pool.drawCounts.map(n=>B(action+':'+n,(gear?'開 ':'祈願 ')+n+' 次 '+icon(k)+'×'+n,
-      'btn'+(n===1?'':' green'))).join('');
+    const info=gear?`<strong>橡果工坊</strong><b><em>${pool.pity+1-data.crateStreak}</em> 次內必得<span class="grade2">${equipment.grades[2]}</span>裝備</b>`:
+      `<b class="wishPity"><em>${pity.epic}</em> 次內必得<span class="epic">史詩</span>聖物</b>
+       <b class="wishPity"><em>${pity.legend}</em> 次內必得<span class="legend">傳說</span>或<span class="myth">神話</span>聖物</b>`;
+    const draws=pool.drawCounts.map(n=>batchButton(gear,n)).join('');
     const extra=gear?B('supplyBuy:'+free,left?blocked||'每日免費鑰匙':'今日已領取','shopLink','',!!blocked):
       B('shopBook','查看聖物 '+I('arrow'),'shopLink');
-    const art=gear?artwork():`<span class="shopConstellation">${RelicWish.groups.slice(0,4).map(g=>relicArt(g.ids[0])).join('')}${relicArt(RelicWish.groups[0].ids[1])}</span>`;
-    return `<div class="shopHeading"><b>${top}</b><span>${icon(k)}${fmt(data[k])}</span>${extra}</div>
-      <div class="drawStand ${gear?'gearStand':'wishStand'}">${art}<div class="drawNote">
-        <strong>${gear?'橡果工坊':'聖物祈願'}</strong><b>${info}</b>
-        ${B(gear?'crateRates':'sealRates','查看機率 '+I('arrow'),'shopLink')}</div>
+    return `<div class="shopHeading"><b>${top}</b>${extra}</div>
+      <div class="drawStand ${gear?'gearStand':'wishStand'}">${gear?artwork():''}
+        ${B(gear?'crateRates':'sealRates','!','poolInfo',top+'機率')}
+        <div class="drawNote">${info}</div>
         <div class="pair">${draws}</div></div>${gear?sideBoxes():''}`;
   }
   function limited(){
@@ -341,7 +359,11 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
     }
     if(spend)delta[o.cost]=(delta[o.cost]||0)-o.price;
     const claimId=receipt(o,day)+(o.limit-left+1)+':'+day;
-    const mutate=goods.length?d=>OfferLedger.deposit(d,OfferLedger.stamp(d,OfferLedger.today(platform)),goods):undefined;
+    const mutate=d=>{
+      if(goods.length&&!OfferLedger.deposit(d,OfferLedger.stamp(d,OfferLedger.today(platform)),goods,taskEvent))return false;
+      if(o.cost==='gems'&&delta.energy>0)taskEvent?.(d,'energy');
+      if(o.cost==='twd')taskEvent?.(d,'topup');
+    };
     if(!platform.transact(delta,{claimId,mutate}))return reject(free?'無法儲存，領取未完成。':'無法儲存交易，沒有扣款。');
     if(free){
       redrawStore();
@@ -393,7 +415,7 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
       shopTab(4);notice(status.state||'商品已更新，請重新選擇。');return;
     }
     const delta=exchange?{gold:o.amount,gems:-o.price}:{[k]:o.amount};
-    if(!platform.transact(delta,{claimId})){
+    if(!platform.transact(delta,{claimId,mutate:d=>{if(!exchange)taskEvent?.(d,'topup')}})){
       shopTab(4);notice(exchange?'兌換未完成，請確認鑽石餘額。':'未能儲存這筆模擬購買，請確認餘額。');return;
     }
     play('buy');
@@ -426,21 +448,27 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
   const activityGroups=[['競技','trophy'],['挑戰','skyTower'],['副本','map']];
   let selectedActivity=2;
   const visit=(label,key='')=>`<span class="festVisit">${key?I(key):''}${label}${I('arrow')}</span>`;
+  const ticketBadge=(key,label,n)=>`<span class="entryTicket" data-ticket="${key}" title="${label}" aria-label="${label} ${fmt(n)} 張">${I(key)}${fmt(n)}</span>`;
   function dungeons(route){
     const claimed=platform.claimed(route.claim),best=data.trail?.find(t=>t.day===route.day&&(t.level??1)===(route.level??1));
-    const ready=runeReady(),pending=ready&&ruinsPending();
     const cave=B('daily',`<span class="festTreasure" aria-hidden="true">${I('coin')}${I('coin')}${I('goldCart')}</span>
       <strong>金幣洞窟</strong>
       <span class="festRoute">難度 ${route.level}${route.suggestPower?`<span>建議戰力 ${fmt(route.suggestPower)}</span>`:''}</span>
       <span class="festPrize">${claimed?I('check')+'首勝已領'+(best?'　最佳 '+clock(best.seconds):''):
-        '今日首勝 '+I('coin')+route.gold+' '+I('gem')+route.gems}</span>
-      ${visit('前往洞窟')}`,'festBanner festDaily');
-    const ruins=B('runeRuins',`<span class="festTreasure" aria-hidden="true">${I('ruinKey')}${I('shovel')}${I('chest')}</span>
+        !route.remaining?'今日入場券已用完':'今日首勝 '+I('coin')+route.gold+' '+I('gem')+route.gems}</span>
+      ${ticketBadge('caveTicket','金幣洞窟入場券',route.remaining)}`,'festBanner festDaily');
+    if(!runeReady())return cave;
+    const pending=ruinsPending();
+    const toolBadges=[125,147].map(id=>{
+      const n=data.signItems?.['signItem'+id]??0,label=id===125?'遺跡鏟':'應許遺跡鏟';
+      return `<span class="entryTicket" data-tool="${id}" title="${label}" aria-label="${label} ${fmt(n)} 把，每次 1 把">${I(goodsIcons[id])}${n?fmt(n)+'/1':'0'}</span>`;
+    }).join('');
+    const ruins=B('runeRuins',`<span class="festTreasure" aria-hidden="true">${I('promiseShovel')}${I('shovel')}${I('chest')}</span>
       <strong>符文遺跡</strong>
       <span class="festRoute">九格尋寶</span>
-      <span class="festPrize">${!ready?'獲得第一枚符文後開放':pending?'已挖掘 '+data.ruins.open.length+' / 9 格':
-        I('shovel')+' 遺跡鏟 × '+fmt(data.signItems?.signItem125??0)}</span>
-      ${!ready?visit('預覽','lock'):visit(pending?'繼續挖掘':'前往挖掘')}`,'festBanner festRuins');
+      ${pending?`<span class="festPrize">已挖掘 ${data.ruins.open.length} / 9 格</span>`:''}
+      ${visit(pending?'繼續挖掘':'前往挖掘')}
+      <span class="festTools">${toolBadges}</span>`,'festBanner festRuins');
     return cave+ruins;
   }
   function challenge(){
@@ -451,20 +479,25 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
     return B('tower',`<span class="festSpire" aria-hidden="true">${I('skyTower')}</span>
       <strong>通天塔</strong>
       <span class="festRoute">${cleared===limit?'全層通關':range}</span>
-      ${visit('前往通天塔')}`,'festBanner festTower');
+      <span class="festPrize">每日 UTC 00:00 補券</span>
+      ${ticketBadge('towerTicket','通天塔入場券',towerTickets().count)}`,'festBanner festTower');
   }
   function activityTab(i){
     if(!Number.isInteger(i)||!activityGroups[i])return;
     selectedActivity=i;
     const route=today();
-    shownDay=route.day;
+    shownDay=i===1?towerTickets().day:route.day;
     const tabs=activityGroups.map(([label,key],index)=>B('activityTab:'+index,I(key)+label,
       index===i?'selected':'',label+(index===i?'，已選取':''))).join('');
-    const reached=data.clears.some(key=>key.endsWith('N')&&Number(key.slice(0,-1))>=4);
-    const arena=`<div class="festBanner festArena">
-      <span class="festCup" aria-hidden="true">${I('wing')}${I('wing')}${I('trophy')}</span>
-      <strong>競技場</strong><span class="festLocked">${reached?I('check')+'已達普通第 5 章 · 對戰籌備中':
-        I('lock')+'開放條件　抵達普通第 5 章'}</span></div>`;
+    const cup=`<span class="festCup" aria-hidden="true">${I('wing')}${I('wing')}${I('trophy')}</span><strong>競技場</strong>`;
+    let arena='';
+    if(i===0){
+      if(AcornArena.unlocked(data)){
+        const v=AcornArena.card(data,platform.clock.now());
+        arena=B('pvp',cup+'<span class="festRoute">'+v.tier+'　'+v.rank+'</span>'+
+          '<span class="festPrize">'+AcornArena.ticket+fmt(v.tickets)+'　'+v.time+'</span>'+visit('進入競技場'),'festBanner festArena');
+      }else arena='<div class="festBanner festArena">'+cup+'<span class="festLocked">'+I('lock')+'開放條件　抵達普通第 5 章</span></div>';
+    }
     dialog('activities','森林活動',`<div class="festDisplay" data-tab="${i}">
       <div class="festBanners">${i===2?dungeons(route):i===1?challenge():arena}</div>
       <div class="festTabs" role="group" aria-label="活動分類">${tabs}</div>
@@ -481,8 +514,7 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
       }
       return;
     }
-    if(shownDay===platform.clock.day())return;
-    if(page==='activities')activityTab(selectedActivity);
+    if(page==='activities'&&shownDay!==(selectedActivity===1?towerTickets().day:platform.clock.day()))activityTab(selectedActivity);
   }
   return {store,shopTab,resetLeft,commands:{shopTab,packStep,periodTab,walletTab,confirmShop,
     offerPreview(){openOrder(shop.chapters[chapterIndex],0)},

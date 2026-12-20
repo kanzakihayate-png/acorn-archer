@@ -671,10 +671,17 @@
         dot(x-13,y+6,4,3,MINT,INK,1.3);
       }
       if(encounter)encounterStand(world.exitKind,t);
+      if(world.hearts)for(const h of world.hearts){
+        dot(h.x,h.y+5,8,3,'#38232566');
+        at(h.x,h.y-1+(still?0:sin(t*5)*1.5));
+        line('M0 6C-15 -4 -5 -12 0 -6C5 -12 15 -4 0 6Z','#ff5a58',INK,1.5);
+        dot(-3,-5,1.8,1.1,WHITE);back();
+      }
       // 沿用換波時的短暫等待，先描出出生點，再顯示敵人。受擊、受狀態和戰中生成的敵人照常繪製。
       const entering=world.waveHud&&world.wave>1&&!world.boss&&announcement>.37;
       const actors=[p];
       for(const e of enemies){
+        if(world.hidden?.(e))continue;
         const feet=e.y+(e.kind===1?21:17)*e.scale;
         if(entering&&!e.boss&&!e.split&&!e.reinforcement&&e.hp===e.maxHp&&e.flash<=0&&
             !(e.frozen>0||e.ice>0||e.burns>0||e.fireLeft>0||e.moveTime>0||e.landing)){
@@ -690,7 +697,13 @@
       for(const pet of world.friends) friend(pet,t,world.petScale);
       actors.sort((a,b)=>a.y-b.y);
       for (const a of actors) {
-        if (a!==p) baddie(a,t);
+        if (a!==p) {
+          baddie(a,t);
+          if(world.farGuard?.(a)){
+            const r=max(22*a.scale,a.r+5);
+            dot(a.x,a.y-a.z-2,r,r,'#a1edff30','#8eefff',2);
+          }
+        }
         else {
           if (shield) dot(p.x,p.y-2,31*size,32*size,'#b9fff222','#fffae6',2);
           if (p.inv>0 && sin(t*33)>0) c.globalAlpha=.55;
@@ -751,8 +764,9 @@
       }
       return;
     }
-    return paint;
+    return Object.assign(paint,{fox});
   }
+  window.createDuelActor=canvas=>painter(canvas).fox;
   const formationPaints=new WeakMap();
   window.drawFormation=(canvas,units,selected)=>{
     const paint=()=>painter(canvas,{units,selected});
@@ -858,6 +872,7 @@
       'damage','kills','bonusKills','coins','ringCooldown','hitCooldown','dustTimer','castTicks','nextTimer']
       .every(k=>Number.isFinite(s[k]))||s.hp<0||s.hp>s.maxHp||s.maxHp<1||s.level<1||s.points<0||
       ![s.points,s.level,s.coins,s.kills,s.bonusKills,s.damage,s.rerolls,s.elapsed,s.castTicks].every(n=>Number.isSafeInteger(n)&&n>=0)||
+      (s.bossKills!==undefined&&(!Number.isSafeInteger(s.bossKills)||s.bossKills<0||s.bossKills>s.kills))||
       (s.phase==='dead')!==(s.hp===0)||![w.p.x,w.p.y,w.p.draw,w.p.aim,w.p.face,w.p.step,w.p.walk,w.p.inv,
         w.p.recoil,w.t,w.walkTime,w.announcement,w.shake].every(Number.isFinite))return false;
     if(!['hard','explore','exitOpen','reviveUsed','raid','first','kingActive','subgroup','clearing']
@@ -915,6 +930,14 @@
       rules.count=rules.chapters.length;
     }
     const {stage,hard,pace:difficulty,count:waves,chapters,timed}=rules;
+    // 通天塔只處理 Chapter_BattleTerm 明列的動態效果。血量、攻擊、數量和首領編成由關卡表提供。
+    const terms=floor?rules.terms||[]:[];
+    const termRules=floor?window.ACORN_TABLES.challenges.tower.termRules:null;
+    const term=id=>terms.includes(id)?termRules[id]:null;
+    const deathShot=term(5),attackRate=boost(term(6)?.hastePct||0),noHeartDrops=term(8)?.flag===1;
+    const farGuard=term(9),regen=term(119),towerTime=(term(10)||term(120))?.limitTime||0;
+    // 每列 Chapter_Tower 對應一組，同組共用時限。只累計戰鬥的固定步長，不計暫停、選技與過場。
+    let towerTicks=0,timedOut=false;
     const routeVersion=legacy?undefined:saved?.routeVersion??(rules.art?4:2);
     // 現有檢查點保留出發時的抽選與能力規則，包含還沒選擇的契約。
     const choiceRules=saved?saved.choiceRules:!floor&&!opts.outing&&routeVersion===4?1:undefined;
@@ -994,7 +1017,7 @@
       id,name:id==='arrow'?'普通射擊':id==='cast'?'落葉狂風':
         (PERKS.find(skill=>skill.id===id)||Forest.cards.researchById.get(id)).name
     }));
-    let damage=0, kills=0, bonusKills=0, coins=0, win=false, reviveUsed=false;
+    let damage=0, kills=0, bossKills=0, bonusKills=0, coins=0, win=false, reviveUsed=false;
     let ringCooldown=0, hitCooldown=0, dustTimer=0, offered=[], castTicks=0;
     let hudDelay=0, clearing=false, nextTimer=0;
     const owned=new Set(), keys=new Set();
@@ -1013,6 +1036,10 @@
     }
     const env={world,p,owned,has:id=>owned.has(id),count,trigger,attack:combatAttack,hp:()=>hp,maxHp:()=>maxHp,
       hit,gain,puff,nearest,random,dist,unit:2*baseRadius,element:applyElement};
+    if(farGuard)world.farGuard=e=>dist(e,p)>farGuard.radius*env.unit;
+    // 隱匿來自個別敵人的 AI，非整組套用。攻擊期間與近身可見，隱匿只阻止自動鎖定，不免疫範圍傷害。
+    if(floor)world.hidden=e=>!!e.stealth&&!e.warn&&!e.salvo&&!(e.visibleUntil>world.t)&&dist(e,p)>e.stealth.exitDistance*env.unit;
+    if(floor&&!noHeartDrops)world.hearts=[];
     // 召喚物直擊與其附加的元素傷害可使用同一個統計 ID，分開處理來源，避免重複加成。
     function allyHit(e,power,id){
       const key=id==='fieldBlade'?'FlySwardAttack%':/^field1010[5-8]$/.test(id)?'StallFallHurt%':allyStats[id.slice(5,8)];
@@ -1069,11 +1096,12 @@
     }
     const snapshot=()=>{
       const leader=world.enemies.find(e=>e.boss&&e.hp>0);
-      return {wave:world.wave,waves,hp,maxHp,kills,bonusKills,coins,level,seed,atk:attack,hits,contracts,extra,
+      return {wave:world.wave,waves,hp,maxHp,kills,bossKills,bonusKills,coins,level,seed,atk:attack,hits,contracts,extra,
         ...(choiceRules===1?{choiceRules}:{}),
         exitOpen:world.exitOpen,eventRoom:world.eventRoom,player:{x:p.x,y:p.y},completed,
         nextEvent:pendingRooms[0]||'',exitKind:world.exitKind,reviveUsed,
-        floor,...(floor?{floorTimes:[...floorTimes],currentFloor:floor+Math.max(world.wave-1,0)}:{}),
+        floor,...(floor?{floorTimes:[...floorTimes],currentFloor:floor+Math.max(world.wave-1,0),
+          terms:[...terms],towerTime,towerRemaining:towerTime-towerTicks/TICKS_PER_SECOND,timedOut}:{}),
         petDamage:damageBy.skylark+damageBy.ember,petHits,petHeals,friends:friends.map(f=>f.id),bonuses:bonuses.slice(),
         taken,damageRows:sources.map(({id,name})=>({id,name,value:damageBy[id]})),
         learnedCards:learnedCards.map(card=>({...card})),
@@ -1083,6 +1111,7 @@
         boss:leader?{second:phaseTwo(leader),name:leader.name,hp:leader.hp,maxHp:leader.maxHp,
           warning:leader.warn>0?leader.action:null}:null,
         enemies:world.enemies.filter(e=>e.hp>0).map(e=>({name:e.name,life:e.maxHp,hp:e.hp,atk:e.atk,
+          ...(floor&&e.stealth?{hidden:world.hidden(e)}:{}),
           skill:e.skill,...inspect(e),reinforcement:!!e.reinforcement,sx:e.sx0,sy:e.sy0,x:Math.round(e.x),y:Math.round(e.y)})),
         xp:floor&&world.wave?clamp(1-(world.enemies.length+chapters[world.wave-1].reinforcements.length-arrival)/
           chapters[world.wave-1].total,0,1):clamp(points/threshold(),0,1),seconds:Math.floor(world.t),skills:[...owned],damage,win,
@@ -1102,7 +1131,7 @@
         ...(hasRelics?{relicSpecial}:{}),
         rng:random.state(),drawRng:drawRng.state(),talents,attack,maxHp,hp,fleet,haste,shotsFired,hits,sectorHits,extra,raid,
         level,points,queued,pendingRooms,rerolls,first,elapsed,segmentTicks,kingActive,subgroup,contracts,
-        petHits,petHeals,taken,damage,kills,bonusKills,coins,damageBy,ringCooldown,hitCooldown,dustTimer,castTicks,
+        petHits,petHeals,taken,damage,kills,bossKills,bonusKills,coins,damageBy,ringCooldown,hitCooldown,dustTimer,castTicks,
         clearing,nextTimer,owned:[...owned],learned:learnedCards.map(c=>c.id),offered:offered.map(({id,healPct})=>({id,healPct})),
         friends:friends.map(({id,x,y,face,cool,trail})=>({id,x,y,face,cool,trail})),
         world:{p,t,walkTime,shield,announcement,bullets,leaves,shake,gust,
@@ -1116,7 +1145,7 @@
       const s=copy(saved),w=s.world;
       ({completed,phase,kind,reviveUsed,attack,maxHp,hp,fleet,haste,shotsFired,hits,sectorHits,extra,raid,
         level,points,queued,rerolls,first,elapsed,segmentTicks,kingActive,subgroup,contracts,
-        petHits,petHeals,taken,damage,kills,bonusKills,coins,ringCooldown,hitCooldown,dustTimer,castTicks,clearing,nextTimer}=s);
+        petHits,petHeals,taken,damage,kills,bossKills=0,bonusKills,coins,ringCooldown,hitCooldown,dustTimer,castTicks,clearing,nextTimer}=s);
       pendingRooms.push(...s.pendingRooms);
       for(const id of s.owned)owned.add(id);
       scalePlayer();
@@ -1216,6 +1245,10 @@
         const factor=1+targetBonus(e);
         power*=factor;added*=factor;
       }
+      if(world.farGuard?.(e)){
+        const factor=1-pct(farGuard.reductionPct);
+        power*=factor;added*=factor;
+      }
       trackDamageSource(source);
       // 合併取整、一次命中。普通射擊或回音符先分配實扣血量，剩下的有效加傷才歸焦糖爆。
       const amount=max(1,Math.round(power+added)),effective=min(amount,e.hp);
@@ -1230,9 +1263,15 @@
       if(note&&e.hp>0&&phaseTwo(e)&&hpBefore>=e.maxHp*profile(e).phaseAt)note('phase',{id:tag(e),name:e.name,hp:e.hp,maxHp:e.maxHp,at:profile(e).phaseAt});
       puff('label',e.x,e.y-e.z-21,crit?17:12,crit?GOLD:WHITE,.46,(random()-.5)*38,-47,String(amount));
       if (e.hp<=0) {
-        if(e.reinforcement)bonusKills++;else kills++;
+        if(e.reinforcement)bonusKills++;
+        else {kills++;if(e.boss)bossKills++}
         coins+=e.coins;
         if(!floor)points+=e.xp;
+        if(deathShot)fireDeathShot(e);
+        if(world.hearts&&e.hpDropRate>0&&(e.hpDropRate>=1||random()<e.hpDropRate)){
+          world.hearts.push({x:e.x,y:e.y});
+          note?.('heartDrop',{id:tag(e),name:e.name,rate:e.hpDropRate});
+        }
         launchBlade(e);
         for(const mod of modules)mod.onKill?.(e,source);
         const killHeal=owned.has('fieldKillHeal')?Forest.cards.researchById.get('fieldKillHeal').killHeal:null;
@@ -1321,7 +1360,7 @@
     function nearest(point) {
       let target=null, best=Infinity;
       for (const e of world.enemies) {
-        if (e.hp<=0) continue;
+        if (e.hp<=0||world.hidden?.(e)) continue;
         const d=dist(point,e);
         if (d<best) {best=d;target=e;}
       }
@@ -1567,6 +1606,7 @@
       const fragments=[];
       const inFlight=world.bullets;
       for (const q of inFlight) {
+        if(q.life!==undefined&&(q.life-=dt)<=0){q.gone=true;continue}
         const travelDt=dt*paceWithinField(q);
         if(q.turn){
           const a=atan2(q.vy,q.vx),delta=angle(q,p)-a,limit=q.turn*PI/180*travelDt;
@@ -1722,8 +1762,20 @@
       note?.('warn',{id:tag(e),name:e.name,act:e.action,cycle:e.cycle-1,step:move.step,moves:move.sequence,second:!!second,tell:move.tell,count:move.count,radius:move.radius});
       if(!e.warn)attackNow(e);
     }
+    function fireDeathShot(e){
+      const {weapon,bullet,count,angle,start,speed,life,radius,damagePct}=deathShot;
+      const v=speed*env.unit,atk=max(1,Math.round(e.atk*pct(damagePct)));
+      for(let i=0;i<count;i++){
+        const dir=(start+i*angle/count)*PI/180;
+        const q={x:e.x,y:e.y,r:radius*env.unit,vx:cos(dir)*v,vy:sin(dir)*v,atk,bounce:0,life};
+        shooters.set(q,e);
+        world.bullets.push(q);
+      }
+      note?.('deathShot',{id:tag(e),name:e.name,weapon,bullet,count,atk});
+    }
     function fireVolley(e){
       const {speed:v,bounce,fragment,turn,snake}=e.locked,a=atan2(e.ty-e.y,e.tx-e.x);
+      if(floor&&e.stealth)e.visibleUntil=world.t+e.stealth.attackFinish+e.stealth.interval;
       for(let i=0;i<e.count;i++){
         const dir=a+(i-(e.count-1)/2)*e.spread;
         const q={x:e.x,y:e.y,r:e.boss?6:5,vx:cos(dir)*v,vy:sin(dir)*v,atk:e.atk,bounce};
@@ -1768,6 +1820,15 @@
     function updateEnemy(e,dt) {
       e.flash-=dt;e.leafCD-=dt;
       if(e.emerging>0){e.emerging-=dt;return}
+      if(regen&&e.hp>0){
+        e.regenTime=(e.regenTime||0)+dt;
+        if(e.regenTime+1e-9>=regen.interval){
+          e.regenTime-=regen.interval;
+          const before=e.hp;
+          e.hp=min(e.maxHp,e.hp+Math.round(e.maxHp*pct(regen.healPct)));
+          if(e.hp>before)note?.('enemyHeal',{id:tag(e),name:e.name,amount:e.hp-before,hp:e.hp});
+        }
+      }
       if(e.burns>0&&(e.ignite-=dt)<=0){e.burns--;e.ignite=burnPeriod;hit(e,attack*pct(fx.burn.damagePct)*(1+stat('FireHurtAdd')),'burn')}
       if(e.fireLeft>0){
         const fire=Forest.cards.researchById.get('fieldBurn'),enhanced=hasFieldSkill('field12001')?.params;
@@ -1824,7 +1885,7 @@
           const v=profile(e).walk*difficulty;
           e.x+=cos(a)*v*dt; e.y+=sin(a)*v*dt;
         }
-        if(e.moves[0]!=='contact'&&(e.cool-=dt)<=0&&!bench.calm) warn(e);
+        if(e.moves[0]!=='contact'&&(e.cool-=dt*attackRate)<=0&&!bench.calm) warn(e);
       }
       inside(e);
       const d=dist(e,p);
@@ -2088,6 +2149,13 @@
       if(world.announcement<=.36)for(const mod of modules)mod.tick?.(dt,moving);
       else allies?.pickup();
       shots(dt);
+      // 沿用戰役紅心拾取半徑與 Item_battle 1 萬分比解讀。戰力檢查欄位未確認，保留敵人原掉率。
+      if(hp>0&&world.hearts?.length)world.hearts=world.hearts.filter(h=>{
+        if(dist(p,h)>env.unit*2)return true;
+        const healed=gain(maxHp*termRules[8].heartHeal/10000,'heart');
+        if(healed)puff('label',p.x,p.y-28,12,'#9effbe',.55,0,-30,'+'+healed);
+        puff('ring',h.x,h.y,16,'#ff9991',.24);return false;
+      });
       if(hp>0)friends.forEach((pet,i)=>follow(pet,dt,i));
       for (const e of world.enemies) updateEnemy(e,dt);
       world.enemies=world.enemies.filter(e=>e.hp>0);
@@ -2101,6 +2169,12 @@
       }
       separate();
       if(cover.length)for(const e of world.enemies)if(!e.boss&&e.kind!==1&&!e.moveTime&&!e.landing)deflect(e,field?e.r:10);
+      // 最後一個步長內擊倒最後一隻仍可通關。超時直接結束，不能透過復活重置時限。
+      if(towerTime&&++towerTicks>=towerTime*TICKS_PER_SECOND&&(hp<=0||world.enemies.length||world.wave<waves)){
+        timedOut=true;phase='timeout';resetInput();hud();
+        note?.('timeout',{towerTime,completed,kills});
+        opts.onEnd?.(snapshot());return;
+      }
       if(hp<=0&&survival?.revive()){
         world.bullets=[];p.inv=2.8;world.shake=0;hudDelay=0;
         note?.('revive',{paid:false,src:'field10637',hp,inv:p.inv});play('revive');

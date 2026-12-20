@@ -39,10 +39,11 @@ window.OfferLedger=(()=>{
     const o=state(d),now=today(p),until=o.cards[id];
     return now>=o.last&&(until===0||until>now);
   }
+  const caveBonus=()=>ACORN_TABLES.offers.cards.find(c=>c.id===123).privileges.find(([id])=>id===3)[1];
   // 商店與禮包共用道具分流。錢包增減由平台檢核，其他物品只修改同一筆交易的草稿。
   const wallet={1:'gold',2:'gems',105:'scrolls',109:'scrolls',110:'scrolls',111:'dewKeys',112:'duskKeys',113:'keys',115:'wishStones',133:'aurora',5000:'scrolls'};
   const gear={250140:2,110240:0,130240:1,150240:2};
-  function deposit(d,o,pairs){
+  function deposit(d,o,pairs,taskEvent){
     const relics=ACORN_TABLES.relics.items;
     for(const [id,n] of pairs){
       if(!Number.isSafeInteger(n)||n<=0)return false;
@@ -54,6 +55,7 @@ window.OfferLedger=(()=>{
       }else if(gear[id]!=null||id===150110||id===150210){
         const grade=gear[id]!=null?2:0;
         for(let i=0;i<n;i++)GrowthMath.receiveGear(d,gear[id]??2,grade,'crate',false);
+        taskEvent?.(d,'gear',n);
       }else if(id===64003||id===65004){
         const r=relics.find(r=>r.id===id);
         if(!r||!RelicMath.add(d,id,n*r.levels[0].cost))return false;
@@ -70,11 +72,11 @@ window.OfferLedger=(()=>{
     }
     return valid(o);
   }
-  return {today,state,valid,stamp,season,earn,active,wallet,gear,deposit};
+  return {today,state,valid,stamp,season,earn,active,caveBonus,wallet,gear,deposit};
 })();
 
 window.createOffers=function(shared,platform){
-  const {data,I,B,btn,dialog,home,fmt,notice,play,medal,pageId}=shared;
+  const {data,I,B,btn,dialog,home,fmt,notice,play,medal,pageId,taskEvent}=shared;
   const t=ACORN_TABLES.offers,ledger=window.OfferLedger;
   const day=()=>ledger.today(platform),state=()=>ledger.state(data);
   const active=id=>ledger.active(data,platform,id);
@@ -83,20 +85,22 @@ window.createOffers=function(shared,platform){
   const cardInfo={
     119:['永久免廣告卡','wing','每日領鑽。橡果目前沒有廣告。'],
     120:['永久補給卡','gem','永久生效，每天可領一次。'],
-    121:['月卡','calendar','每局重抽 +1，可放棄升級選技。續購延長 30 天。'],
+    121:['月卡','calendar','每局重抽 +1，可放棄升級選技、跳過競技場戰鬥。續購延長 30 天。'],
     122:['遊獵勇者卡','leaf','體力上限 +20，掛機金幣與經驗 +20%，可連續快速遊獵。'],
-    123:['洞窟探險家卡','goldCart','遺跡開盤後可自動挖掘。洞窟不限次，無須額外次數。'],
+    123:['洞窟探險家卡','goldCart','每日金幣洞窟入場券 +'+ledger.caveBonus()+' 張。遺跡開盤後可自動挖掘。'],
     124:['封印大師卡','watchShield','封印之戰額外挑戰與掃蕩。'],
-    165:['禁域征服者卡','skyTower','通天塔挑戰 +3 次。通天塔目前不限次。'],
+    165:['禁域征服者卡','skyTower','每日通天塔挑戰次數 +3。'],
     194:['黯潮勇士證明','crescent','賽季天賦重置與額外方案。'],
     278:['貿易特權卡','store','飛艇貿易次數、泊位和航速提升。']
   };
   const {wallet,gear}=ledger;
-  const icons={105:'scroll',109:'scroll',133:'aurora',250140:'acorn',310740:'swiftArrow',310940:'potion',320741:'bow',501:'acorn',73203:'hat',273:'cards',1:'coin',2:'gem',111:'dewKey',112:'duskKey',113:'crateKey',115:'star',125:'shovel',187:'mist',279:'map',5000:'scroll',
+  const icons={105:'scroll',109:'scroll',133:'aurora',250140:'acorn',310740:'swiftArrow',310940:'potion',320741:'bow',501:'acorn',73203:'hat',273:'cards',1:'coin',2:'gem',111:'dewKey',112:'duskKey',113:'crateKey',115:'star',125:'shovel',147:'promiseShovel',187:'mist',279:'map',5000:'scroll',
     110240:'bow',130240:'ring',150240:'acorn',64003:'boot',65004:'trophy',20096:'chest',20086:'cards',20114:'star'};
   const relics=ACORN_TABLES.relics.items;
   const heroIndex=id=>t.targets.indexOf(+id);
   function itemName(id){
+    const stored=window.RunePackItems?.[id];
+    if(stored)return (id>=340140?'銘刻・':'')+stored[0];
     const h=heroIndex(id);
     if(h>=0)return heroes[h].name+'碎片';
     if(gear[id]!=null)return '星耀'+ACORN_TABLES.equipment.slots[gear[id]].name;
@@ -106,7 +110,7 @@ window.createOffers=function(shared,platform){
   function items(pairs){
     return pairs.map(([id,n])=>{
       const label=itemName(id)+' × '+fmt(n);
-      return '<span class="offerLoot" title="'+label+'" aria-label="'+label+'">'+I(heroes[heroIndex(id)]?.icon||icons[id]||'bag')+'<b>'+fmt(n)+'</b></span>';
+      return '<span class="offerLoot" title="'+label+'" aria-label="'+label+'">'+I(heroes[heroIndex(id)]?.icon||icons[id]||window.RunePackItems?.[id]?.[1]||'bag')+'<b>'+fmt(n)+'</b></span>';
     }).join('');
   }
   const api={...shared,tables:t,items};
@@ -213,7 +217,7 @@ window.createOffers=function(shared,platform){
     return platform.transact(delta,{claimId:receipt,mutate:d=>{
       const o=ledger.stamp(d,now);
       if(mutate(o,d)===false)return false;
-      return ledger.deposit(d,o,pairs);
+      return ledger.deposit(d,o,pairs,taskEvent);
     }});
   }
   const getScroll=()=>document.querySelector('#overlay [data-scroll]')?.scrollTop||0;
@@ -241,9 +245,10 @@ window.createOffers=function(shared,platform){
     if(i!==selected||!tier||newPlayer().tiers[i].owned)return;
     const key='starter:'+tier.id;
     confirm('新手禮包 · 三日獎勵',tier.price,'首日立即獲得 '+summary(tier.days[0])+'。之後每日解鎖一份，回到本頁領取。',()=>{
-      const ok=grant(tier.days[0],o=>{
+      const ok=grant(tier.days[0],(o,d)=>{
         if(o.gifts[tier.id]!=null)return false;
         o.gifts[tier.id]=day();o.taken[key+':0']=true;
+        taskEvent?.(d,'topup');
       },0,key);
       done(ok,'已領取第 1 天獎勵',previousScroll);
     });
@@ -264,6 +269,7 @@ window.createOffers=function(shared,platform){
         if(active(id)&&id!==121)return false;
         if(id===122&&d.energy>=ACORN_OPERATIONS.energy.cap)d.regen=platform.clock.now();
         o.cards[id]=c.days?Math.max(day(),o.cards[id]||0)+c.days:0;
+        taskEvent?.(d,'topup');
       },0,id===121?undefined:'privilege:'+id+':'+day());
       done(ok,v.name+(v.active?'已續購':'已啟用'),previousScroll);
     },false,v.estimate);
@@ -292,7 +298,10 @@ window.createOffers=function(shared,platform){
     const name=['','通行證','冒險基金','通天塔基金'][tab],key=f.key+':buy:'+n;
     confirm(name+' · '+track.name,track.price,(tab===1?'本地第 '+pass().index+' 期':'第 '+(stage+1)+' 階段')+
       '，解鎖'+track.name+'獎勵。各軌獨立，已達成的獎勵可回本頁補領。',()=>{
-      done(grant([],o=>{o.taken[key]=true},0,key),'已解鎖'+track.name+'獎勵',previousScroll);
+      done(grant([],(o,d)=>{
+        o.taken[key]=true;
+        taskEvent?.(d,'topup');
+      },0,key),'已解鎖'+track.name+'獎勵',previousScroll);
     },false,track.estimate);
   }
   function claimTracks(slot){

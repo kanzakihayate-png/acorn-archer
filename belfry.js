@@ -1,7 +1,7 @@
 // 通天塔沿用 belfry.best 的逐層通關秒數。舊存檔可以從組內下一層接著打。
 'use strict';
-window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,reportButtons,fmt=String},platform){
-  const {skills:{companions:cast},challenges:{tower:{limit,groupSize,groups}}}=window.ACORN_TABLES;
+window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,reportButtons,fmt=String,taskEvent,taskKills,notice,pageId},platform){
+  const {skills:{companions:cast},challenges:{access,tower:{limit,groupSize,groups,termRules}}}=window.ACORN_TABLES;
   const skill=id=>window.PERKS.find(p=>p.id===id);
   data.belfry??={best:[]};
   data.belfry.best??=[];
@@ -10,11 +10,63 @@ window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,re
   const next=()=>Math.min(limit,cleared()+1);
   const range=(lo,hi)=>lo===hi?'第 '+lo+' 層':'第 '+lo+'～'+hi+' 層';
   const typeName=type=>type===2?'首領':type===1?'一般':'特殊';
+  const ticketKey='signItem'+access.ticketId;
+  // 12/20 實機 072 顯示免費次數於 UTC 00:00 刷新。暫按補足基礎張數，保留超額。
+  function tickets(d=data){
+    const day=new Date(platform.clock.now()).toISOString().slice(0,10),prev=d.towerEntry,held=d.signItems?.[ticketKey]??0;
+    const reset=!prev||day>prev.day,bought=reset?0:prev.bought;
+    return {day,bought,count:reset?Math.max(held,access.towerDaily):held,
+      price:access.prices[bought],blocked:prev?.day>day};
+  }
+  // 門票也可由首通及簽到取得。若在跨日後第一次入帳，先完成當日回復，再加本次獎勵。
+  function grantHeld(d,key,count){
+    d.signItems??={};
+    let held=d.signItems[key]??0;
+    if(key===ticketKey){
+      const {day,bought,count:available,blocked}=tickets(d);
+      if(!blocked)d.towerEntry={day,bought};
+      held=available;
+    }
+    if(!Number.isSafeInteger(held+count))return false;
+    d.signItems[key]=held+count;
+    return true;
+  }
+  function changeTicket(quote,buy){
+    return platform.transact(buy?{gems:-quote.price}:{},{mutate:d=>{
+      const now=tickets(d);
+      if(now.blocked||quote.day!==now.day||quote.bought!==now.bought||
+        (buy?!now.price||now.price!==quote.price:now.count<1))return false;
+      d.towerEntry={day:now.day,bought:now.bought+Number(buy)};
+      d.signItems??={};
+      d.signItems[ticketKey]=now.count+(buy?1:-1);
+    }});
+  }
+  let quote=null;
+  function towerBuy(){
+    if(pageId()==='tower-result')home();
+    quote=tickets();
+    const {day,bought,count,price,blocked}=quote,low=data.gems<price;
+    const label=!price?'今日已達上限':low?'寶石不足':I('gem')+fmt(price)+' 購買';
+    dialog('tower-buy','購買通天塔入場券',`<div data-entry-day="${day}" class="lead">持有 ${fmt(count)} 張　·　今日已購 ${bought} / ${access.buyLimit}</div>
+      <div class="recipe"><b class="towerPurchase">${I('towerTicket')} 通天塔入場券 × 1</b>
+        <small>${price?'本次需要 '+fmt(price)+' 寶石，持有 '+fmt(data.gems)+' 寶石':'明日可再購買'}</small></div>
+      <p>每日 UTC 00:00 重置購買次數與價格</p>
+      <div class="pair">${btn('retower','取消')}${btn('ticketConfirm',label,'green',blocked||!price||low)}</div>`,
+      {close:'retower',icon:'towerTicket'});
+  }
+  function ticketConfirm(){
+    if(pageId()!=='tower-buy'||!quote?.price||data.gems<quote.price)return;
+    if(quote.day!==tickets().day){towerBuy();return notice('今日價格已更新，請重新確認。')}
+    if(!changeTicket(quote,true))return notice('購買未完成，請重新開啟購票頁。');
+    quote=null;
+    play('coin');
+    tower();
+  }
   // 同一組的通關與里程碑獎勵合併入帳。未消耗的票券沿用持有物品欄。
   const items={
     1:['gold','coin','金幣'],2:['gems','gem','寶石'],112:['duskKeys','duskKey','暮星鑰匙'],
-    113:['keys','crateKey','寶箱鑰匙'],115:['wishStones','star','祈願石'],118:['signItem118','bag','通天塔門票'],
-    125:['signItem125','shovel','遺跡鏟'],147:['signItem147','shovel','應許遺跡鏟'],5000:['signItem5000','scroll','隨機卷軸']
+    113:['keys','crateKey','寶箱鑰匙'],115:['wishStones','star','祈願石'],118:['signItem118','towerTicket','通天塔入場券'],
+    125:['signItem125','shovel','遺跡鏟'],147:['signItem147','promiseShovel','應許遺跡鏟'],5000:['signItem5000','scroll','隨機卷軸']
   };
   function rewards(group){
     const amounts=new Map();
@@ -64,9 +116,13 @@ window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,re
       <p>${p.tip}</p>${btn('roster','回圖鑑','green')}`,
       {close:'roster',cls:'aviary'});
   }
+  const ticketCost=()=>'<span class="ticketCost" aria-label="消耗 1 張通天塔入場券">'+I('towerTicket')+' × 1</span>';
   function tower(){
     const {lo,hi,group,done}=current(),locked=floor>cleared()+1;
-    const action=locked?'先通過第 '+(lo-1)+' 層':done?'再次挑戰':'開始挑戰';
+    const {day,count,blocked}=tickets();
+    const traits={1:'高傷害',2:'高生命',3:'多場首領戰',4:'敵人眾多',5:'死亡彈',
+      6:'敵人攻速 +'+termRules[6].hastePct+'%',7:'隱匿怪物多',8:'不掉紅心',9:'遠距護盾',10:'限時 '+termRules[10].limitTime+' 秒'};
+    const action=locked?'先通過第 '+(lo-1)+' 層':!count?'購買入場券':(done?'再次挑戰':'開始挑戰')+ticketCost();
     dialog('tower','通天塔',`<div class="towerHeader">
       ${B('towerlog',I('scroll')+'紀錄','btn mini','通天塔紀錄')}
       ${B('towerRank',I('trophy')+'排行榜','btn mini green','通天塔排行榜')}
@@ -76,8 +132,12 @@ window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,re
         <div class="towerStage">${I('skyTower')}<strong>${range(floor,hi)}</strong></div>
         ${B('floor:'+(hi+1),I('arrow'),'round','下一組',hi===limit)}
       </div>
+      <div class="towerTraits">${group.terms.map(id=>traits[id]).filter(Boolean).map(label=>'<span>'+label+'</span>').join('')}</div>
       <div class="towerPrize"><b>${done?'首通已領取':'首通獎勵'}${group.bonus.length?' · 含里程碑獎勵':''}</b>${loot(group)}</div>
-      ${btn('climb',action,'green',locked)}
+      <div class="towerEntry" data-entry-day="${day}">
+        ${B('towerBuy','<span class="entryTicket" data-ticket="towerTicket" title="通天塔入場券">'+I('towerTicket')+fmt(count)+'</span><b>＋</b>','ticketCount','持有 '+fmt(count)+' 張通天塔入場券，購買入場券',blocked)}
+        ${btn(locked||count?'climb':'getTicket',action,'green',locked||blocked)}
+      </div>
       ${groupOf(next())!==groupOf(floor)?B('floor:'+next(),'回到目前進度','towerHere'):'<small>不消耗體力　·　每局可免費復活一次</small>'}`,
       {icon:'skyTower',cls:'spire'});
   }
@@ -94,7 +154,7 @@ window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,re
     dialog('tower-rules','通天塔規則',`<div class="tips">
       <p>${I('skyTower')}每 ${groupSize} 層為一組。打完這組的最後一層，才會保存進度並開放下一組。</p>
       <p>${I('chest')}每組首次通關自動領獎，再次挑戰只更新各層最快時間。</p>
-      <p>${I('bolt')}挑戰不消耗體力，失敗或中途退出不會影響主線進度。</p></div>
+      <p>${I('towerTicket')}每局消耗 1 張通天塔入場券，不扣體力。失敗或退出不退券。每日 UTC 00:00 補至 ${access.towerDaily} 張，超出的券保留。</p></div>
       ${btn('towerpets',I('skylark')+'夥伴圖鑑','mini')}
       ${btn('retower','我知道了','green')}`,{close:'retower',icon:'scroll'});
   }
@@ -107,7 +167,8 @@ window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,re
     const names=team.map(p=>skill(p.id).name).join('、');
     return `<div class="assist" aria-label="${names}　${stats.join('、')}">${team.map(p=>I(p.id)).join('')}${stats.join(' · ')}</div>`;
   }
-  function settle(times){
+  function settle(s){
+    const times=s.floorTimes;
     const {hi,group,done}=current();
     if(!Array.isArray(times)||times.length!==hi-floor+1||floor>cleared()+1||
       !Array.from(times).every(n=>Number.isFinite(n)&&n>=0))return null;
@@ -120,25 +181,22 @@ window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,re
     }
     const improved=times.some((n,i)=>Math.floor(n)<data.belfry.best[floor-1+i]);
     const saved=platform.transact(wallet,{claimId:first?receipt:undefined,mutate:d=>{
-      for(const {key,count} of held){
-        d.signItems??={};
-        const amount=(d.signItems[key]??0)+count;
-        if(!Number.isSafeInteger(amount))return false;
-        d.signItems[key]=amount;
-      }
+      for(const {key,count} of held)if(!grantHeld(d,key,count))return false;
       const best=d.belfry.best;
       times.forEach((n,i)=>{
         const index=floor-1+i;
         best[index]=Math.min(best[index]??Infinity,Math.floor(n));
       });
+      taskEvent?.(d,'tower');
+      taskKills?.(d,s);
     }});
     return saved?{first,improved}:null;
   }
   function finish(s,quit){
     const {hi,group}=current(),won=s.win&&!quit;
-    const result=won?settle(s.floorTimes):null;
-    const more=result&&hi<limit;
-    const title=quit?'挑戰結束':!won?'再接再厲':!result?'無法儲存':hi===limit?'登頂成功！':'挑戰成功！';
+    const result=won?settle(s):null;
+    const more=result&&hi<limit,canPlay=tickets().count>0;
+    const title=quit?'挑戰結束':s.timedOut?'時間到':!won?'再接再厲':!result?'無法儲存':hi===limit?'登頂成功！':'挑戰成功！';
     const status=won&&!result?'紀錄與獎勵未寫入，請重新載入遊戲。':
       clock(s.seconds)+'　·　'+(result?.improved?'刷新個人紀錄':'擊敗 '+s.kills+' 隻');
     if(result?.first)play('coin');
@@ -148,11 +206,15 @@ window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,re
       <p>${status}</p>
       ${result?.first?'<div class="towerPrize"><b>首通獎勵</b>'+loot(group)+'</div>':''}
       ${support(s)}${reportButtons?.(s)??""}
-      <div class="pair">${btn('towerreturn','返回通天塔')}${btn(more?'advance':'climb',more?'下一組':'再來一局','green',won&&!result)}</div>`,
+      <div class="pair">${btn('towerreturn','返回通天塔')}${btn(more?'advance':canPlay?'climb':'getTicket',more?'下一組':canPlay?'再來一局'+ticketCost():'購買入場券','green',won&&!result)}</div>`,
       {close:'towerreturn',cls:'towerResult'});
   }
   function climb(){
-    if(floor>next())return;
+    if(floor>next()||!['tower','tower-result'].includes(pageId()))return;
+    const entry=tickets();
+    if(entry.blocked)return notice('請確認裝置日期。');
+    if(!entry.count)return towerBuy();
+    if(!changeTicket(entry,false))return notice('未能儲存入場券，請重新進入通天塔。');
     if(current().done)floor=current().lo;
     fight(floor);
   }
@@ -161,9 +223,15 @@ window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,re
     tower:()=>select(next()),towerlog:log,rules,retower:tower,
     floor:select,towerpets:roster,
     towerreturn(){home();select(floor)},advance(){home();select(current().hi+1)},
-    climb
+    climb,towerBuy,ticketConfirm,
+    getTicket(){
+      // 零票時畫面上的「購買門票」不可在跨日回復後變成自動進場。
+      if(!tickets().count)return towerBuy();
+      if(pageId()==='tower-result')home();
+      tower();
+    }
   };
-  return {commands,companion:()=>null,support,finish,
+  return {commands,tickets,grantHeld,companion:()=>null,support,finish,
     lobbyFriend:()=>'',
     towerButton:()=>medal('tower','skyTower','通天塔'),
     title:()=>'通天塔 '+range(floor,current().hi)};

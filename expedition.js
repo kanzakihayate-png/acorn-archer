@@ -26,7 +26,7 @@ window.RuneInventory=(()=>{
     const ids=new Map(),worn=new Set();
     for(const r of bag){
       if(!r||!Number.isSafeInteger(r.uid)||r.uid<=0||ids.has(r.uid)||!catalog.has(r.id)||
-        !Number.isInteger(r.grade)||!grades[r.grade]||!['legacy','battle','ruins','qa'].includes(r.source))return false;
+        !Number.isInteger(r.grade)||!grades[r.grade]||!['legacy','battle','ruins','qa','arena','pack'].includes(r.source))return false;
       ids.set(r.uid,r.id);
     }
     for(const [i,uid] of slots.entries()){
@@ -38,6 +38,8 @@ window.RuneInventory=(()=>{
     const run=d.ruins;
     if(run===undefined)return true;
     return typeof run?.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(run.day)&&
+      ((run.mode===undefined&&run.tool===undefined)||
+       (Number.isInteger(run.mode)&&Number.isInteger(run.tool)&&ACORN_TABLES.challenges.ruins.modes[run.mode]?.tool===run.tool))&&
       (run.multiplier===undefined||run.multiplier===1||run.multiplier===5)&&
       Array.isArray(run.tiles)&&run.tiles.length===9&&['keys','doubles','upgrades'].every(k=>run.tiles.filter(v=>v===k).length===ruins[k])&&
       Array.isArray(run.open)&&new Set(run.open).size===run.open.length&&run.open.every(i=>Number.isInteger(i)&&i>=0&&i<9)&&
@@ -52,7 +54,7 @@ window.RuneInventory=(()=>{
   }
   return {init,valid,catalog,types,receive};
 })();
-window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportButtons,fmt=String,pageId,play},platform){
+window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportButtons,fmt=String,pageId,play,taskEvent,taskKills,runePackEntry},platform){
   const {heroes,daily,heroGrowth,runeGrowth,runeDrops}=ACORN_OPERATIONS;
   const {catalog,types,init}=RuneInventory;
   const {grades,pools,ruins}=runeDrops;
@@ -83,8 +85,10 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     const step=r.grade*runeGrowth.bonusStep;
     return {atkPct:s.atk?s.atk+step:0,hpPct:s.hp?s.hp+step:0};
   }
-  function combine(base,h,slots=data.runeSlots){
-    let atk=0,hp=0,atkPct=h.atk,hpPct=h.hp,levelUpSkillUpRatePct=0;
+  const frameBonus=()=>window.AcornLeague?.frameBonus?.(data.crossArena?.league,platform.clock.now())??null;
+  function combine(base,h,slots=data.runeSlots,frame=frameBonus()){
+    // 限時框的加成順序尚無實測，暫與固定值符文一起在英雄百分比之後相加。
+    let atk=frame?.atk??0,hp=frame?.hp??0,atkPct=h.atk,hpPct=h.hp,levelUpSkillUpRatePct=0;
     for(const uid of slots)if(uid){
       const r=runeBonus(itemOf(uid));
       atk+=r.atk||0;hp+=r.hp||0;atkPct+=r.atkPct||0;hpPct+=r.hpPct||0;
@@ -93,9 +97,12 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     return {...base,atk:Math.round(base.atk*(100+atkPct)/100)+atk,hp:Math.round(base.hp*(100+hpPct)/100)+hp,
       ...(levelUpSkillUpRatePct?{levelUpSkillUpRatePct}:{})};
   }
-  const stats=base=>combine(base,bonus(current()));
-  // 出戰的英雄與已裝符文各自的加成，給驗收記錄用。算法以 combine 為準。
-  const sources=()=>({hero:{id:current().id,atkPct:bonus(current()).atk,hpPct:bonus(current()).hp},runes:data.runeSlots.filter(Boolean).map(uid=>({id:itemOf(uid).id,...runeBonus(itemOf(uid))}))});
+  const stats=(base,source)=>combine(base,bonus(current()),data.runeSlots,source?.frame);
+  const sources=()=>({
+    hero:{id:current().id,atkPct:bonus(current()).atk,hpPct:bonus(current()).hp},
+    runes:data.runeSlots.filter(Boolean).map(uid=>({id:itemOf(uid).id,...runeBonus(itemOf(uid))})),
+    frame:frameBonus()
+  });
   const effect=v=>[v.atk&&`攻擊 ${v.atk>0?'+':''}${v.atk}%`,v.hp&&`生命 ${v.hp>0?'+':''}${v.hp}%`].filter(Boolean).join('  ')||'無加成';
   function runeText(r){
     const v=runeBonus(r);
@@ -204,7 +211,7 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     <path d="${d}" fill="var(--face)" transform="translate(0 -1.6) scale(.73)"/>
     <path d="M-12 -15 -5 -20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>
   </svg>`);
-  const source=r=>({legacy:'舊版保留',battle:'戰役掉落',ruins:'符文遺跡',qa:'QA 工具'})[r.source];
+  const source=r=>({legacy:'舊版保留',battle:'戰役掉落',ruins:'符文遺跡',qa:'QA 工具',arena:'競技場商店',pack:'符文禮包'})[r.source];
   function gem(r){
     const {type,icon}=spec(r);
     return `<span class="runeStone runeGrade${r.grade} runeType${type}">${runeFrames[type]}${I(icon)}</span>`;
@@ -307,13 +314,60 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
   const boxes=['鏽跡','堅固','光輝'];
   const boxTier=run=>Math.floor(pairs(run,'upgrades')/2);
   const boxCount=run=>pairs(run,'doubles')>=2?2:1;
-  const shovels=()=>data.signItems?.signItem125??0;
-  const gemPerDig=200;
+  const {modes,doubleRate}=ACORN_TABLES.challenges.ruins;
+  // 商城 390057 指向主武器／流星。尚無當期活動排程，固定使用該組，不混抽其他應許池。
+  const entrances=[1,3];
+  let mode=data.ruins?.mode??entrances[0];
+  const promised=()=>modes[mode].tool===147;
+  const shovelName=()=>promised()?'應許遺跡鏟':'遺跡鏟';
+  const shovelIcon=tool=>tool===147?'promiseShovel':'shovel';
+  const shovels=()=>data.signItems?.['signItem'+modes[mode].tool]??0;
+  const sumWeights=groups=>groups.reduce((n,g)=>n+g.weight,0);
+  function ruinMode(tool){
+    if(ruinsPending()||quote||pageId?.()!=='rune-ruins')return;
+    const next=entrances.find(id=>modes[id].tool===tool);
+    if(!next||mode===next)return;
+    mode=next;
+    runeRuins();
+  }
+  // 表中是整盤機率。以第 2 把鑰匙出現時的箱階及箱數分組，組內等機率選一種揭曉順序。
+  // 九格的個別機率未實測。雙倍參數按每盤一次解讀，開箱時不再額外擲一次。
+  let patterns;
+  function rollBoard(){
+    if(!patterns){
+      patterns=boxes.map(()=>[[],[]]);
+      const kinds=['keys','upgrades','doubles'],remaining=kinds.map(k=>ruins[k]),order=[];
+      function enumerate(){
+        if(order.length===9){
+          const prefix=order.slice(0,order.lastIndexOf('keys'));
+          const count=k=>prefix.filter(x=>x===k).length;
+          patterns[Math.floor(count('upgrades')/2)][Number(count('doubles')>=2)].push(order.slice());
+          return;
+        }
+        kinds.forEach((key,i)=>{
+          if(!remaining[i])return;
+          remaining[i]--;order.push(key);enumerate();order.pop();remaining[i]++;
+        });
+      }
+      enumerate();
+    }
+    const tier=draw(modes[mode].boxes.map(sumWeights));
+    const options=patterns[tier][Number(platform.random()*10000<doubleRate)];
+    return options[Math.floor(platform.random()*options.length)].slice();
+  }
+  function revealTile(run,i){
+    // 新盤的未開格依序存放剩餘記號，按到哪一格就在該格揭曉。舊盤維持已保存的固定位置。
+    if(run.mode!==undefined){
+      const rest=run.tiles.filter((_,j)=>!run.open.includes(j)),next=rest.shift();
+      run.tiles=run.tiles.map((v,j)=>run.open.includes(j)?v:j===i?next:rest.shift());
+    }
+    run.open.push(i);
+  }
   const priceFor=n=>{
-    const tools=Math.min(shovels(),n);
-    return {n,tools,gems:(n-tools)*gemPerDig};
+    const {tool,gemPrice}=modes[mode],tools=Math.min(shovels(),n);
+    return {mode,tool,n,tools,gems:(n-tools)*gemPrice};
   };
-  const costText=({tools,gems})=>[tools&&I('shovel')+' '+tools,gems&&I('gem')+' '+fmt(gems)].filter(Boolean).join(' + ');
+  const costText=({tool,tools,gems})=>[tools&&I(shovelIcon(tool))+' '+tools,gems&&I('gem')+' '+fmt(gems)].filter(Boolean).join(' + ');
   let quote=null,quoteId=0;
   function startRuins(n){
     if(![1,5].includes(n)||!runeReady()||ruinsPending()||pageId&&!['rune-ruins','ruins-result'].includes(pageId()))return;
@@ -323,11 +377,11 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     quote={...cost,id:++quoteId,fromResult:pageId?.()==='ruins-result'};
     dialog('ruins-cost','挖掘遺跡',`<div class="ruinsCost">
       <b>挖掘一盤　獎勵 × ${n}</b>
-      <p>遺跡鏟不足，每缺 1 把可用 ${gemPerDig} 寶石代替。</p>
+      <p>${shovelName()}不足，每缺 1 把可用 ${modes[mode].gemPrice} 寶石代替。</p>
       <strong>${costText(cost)}</strong>
       <small>${short>0?'尚缺 '+fmt(short)+' 寶石':'挖掘後剩餘 '+fmt(-short)+' 寶石'}</small>
       <div class="pair">${btn('cancelRuins','取消')}${btn('payRuins:'+quote.id,'確認挖掘','green',short>0)}</div>
-    </div>`,{close:'cancelRuins',icon:'shovel'});
+    </div>`,{close:'cancelRuins',icon:shovelIcon(cost.tool)});
   }
   function cancelRuins(){
     const result=quote?.fromResult;
@@ -338,26 +392,24 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
   function payRuins(id){
     if(!quote||quote.id!==id||pageId&&pageId()!=='ruins-cost')return;
     const cost=quote;
-    if(cost.tools!==priceFor(cost.n).tools||data.gems<cost.gems){
+    if(cost.mode!==mode||cost.tools!==priceFor(cost.n).tools||data.gems<cost.gems){
       cancelRuins();notice('餘額已變動，請重新確認。');return;
     }
     openBoard(cost);
   }
-  function openBoard({n,tools,gems}){
+  function openBoard({n,tool,tools,gems}){
     if(ruinsPending()||!runeReady())return;
     const day=platform.clock.day();
     if(data.ruins?.day>day)return notice('請確認日期後重試。');
     const ok=platform.transact(gems?{gems:-gems}:{},{mutate:d=>{
       if(tools){
-        if(!(d.signItems?.signItem125>=tools))return false;
-        d.signItems.signItem125-=tools;
+        const key='signItem'+tool;
+        if(!(d.signItems?.[key]>=tools))return false;
+        d.signItems[key]-=tools;
       }
-      const tiles=['keys','doubles','upgrades'].flatMap(k=>Array(ruins[k]).fill(k));
-      for(let i=tiles.length-1;i>0;i--){
-        const j=Math.floor(platform.random()*(i+1));
-        [tiles[i],tiles[j]]=[tiles[j],tiles[i]];
-      }
-      d.ruins={day,multiplier:n,tiles,open:[],awards:[]};
+      d.ruins={day,mode,tool,multiplier:n,tiles:rollBoard(),open:[],awards:[]};
+      // 一盤只計一次，倍率影響獎勵。回到尚未挖完的盤面不會再計。
+      taskEvent?.(d,'ruins');
     }});
     if(!ok)return notice('無法儲存，未扣除遺跡鏟或寶石。');
     quote=null;
@@ -382,12 +434,15 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     heard=[];
     const ok=platform.transact({},{mutate:d=>{
       const run=d.ruins;
-      run.open.push(i);
+      revealTile(run,i);
       if(pairs(run,'keys')!==2)return;
       // 五倍只挖一盤，每箱的最終獎勵按倍率逐件入庫。
+      const groups=modes[run.mode??1].boxes[boxTier(run)];
       for(let j=0;j<boxCount(run);j++){
-        const grade=boxTier(run)+draw([ruins.lowerWeight,ruins.higherWeight]);
-        const r=addRune(d,draw([1,1,1]),grade,'ruins');
+        // 先抽該箱的品質組，再按組內逐件權重抽完整符文編號。逐件取整差不影響箱階或品質。
+        const {drops}=groups[draw(groups.map(g=>g.weight))];
+        const [id]=drops[draw(drops.map(row=>row[1]))];
+        const r=RuneInventory.receive(d,String(Math.floor(id/100)*100+10),id%100/10-1,'ruins');
         run.awards.push(r.uid);
         for(let copy=1;copy<(run.multiplier||1);copy++){
           const uid=r.uid+copy;
@@ -400,7 +455,7 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     heard=null;
     if(!ok)return notice('挖掘未儲存，請重新載入。');
     const run=data.ruins;
-    told('dig',{pool:'ruins',at:i,tile:run.tiles[i],fresh:run.open.length===1,multiplier:run.multiplier||1,rolls,
+    told('dig',{pool:'ruins',mode:run.mode??1,at:i,tile:run.tiles[i],fresh:run.open.length===1,multiplier:run.multiplier||1,rolls,
       awards:run.awards.map(uid=>itemOf(uid)).map(r=>[r.id,r.grade])});
     if(!auto)revealDig(run,i);
   }
@@ -421,14 +476,20 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     </g>`;
   }
   function ruinCoffer(tier,keys=0,front=true){
+    const blue=promised();
     const trim=tier===2?'#ffbe2e':tier===1?'#a6d9ed':'#df9750';
     const shadow=tier===2?'#bd591f':tier===1?'#477aa3':'#8e4129';
     const edge=tier===2?'#fff091':tier===1?'#edfffe':'#ffdb87';
-    const face=['#ae512c','#16719c','#7236a8'][tier],light=['#ef9242','#3ac8db','#c07aff'][tier];
-    const inlay=['#743420','#174062','#452071'][tier];
-    const gem=['#6ad8a0','#44fffa','#ff477f'][tier];
+    const face=blue?['#214b9d','#3341bd','#0856ae'][tier]:['#ae512c','#16719c','#7236a8'][tier];
+    const light=blue?['#318ff1','#968dff','#2ee4ff'][tier]:['#ef9242','#3ac8db','#c07aff'][tier];
+    const inlay=blue?'#142758':['#743420','#174062','#452071'][tier];
+    const gem=blue?'#67faff':['#6ad8a0','#44fffa','#ff477f'][tier];
     const mirror=part=>part+'<g transform="translate(224 0) scale(-1 1)">'+part+'</g>';
-    const flank=tier===0?'':mirror(`<g class="cofferFin">
+    const flank=blue?mirror(`<g class="cofferFin">
+      <path d="M42 53L7 23Q5 43 16 56L8 51Q9 69 28 80L20 79L37 93L48 72Z" fill="#32c8ff"/>
+      <path d="M15 38L37 58M19 62L34 73" stroke="#e6fffb" stroke-width="4"/>
+      <path d="M33 50L45 64L32 79L20 65Z" fill="${trim}" stroke-width="3"/>
+      <path d="M32 57L39 65L32 73L26 65Z" fill="${gem}" stroke-width="2"/></g>`):tier===0?'':mirror(`<g class="cofferFin">
       <path d="${tier===1?'M43 45 20 37 21 67 38 83Z':'M42 51 8 30Q6 50 20 62L11 60Q18 79 38 84Z'}" fill="${trim}"/>
       <path d="M37 58 16 43 27 60 38 68" stroke="none" fill="${edge}"/>
       <path d="M24 53L36 64" fill="none" stroke="${shadow}" stroke-width="3"/></g>`);
@@ -444,7 +505,7 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
       <path d="M33 64H191V125Q191 134 181 134H43Q33 134 33 125Z" fill="${face}"/>
       <path d="M37 80H187V92H37Z" fill="${light}" stroke="none"/>
       <path d="M35 101H189M36 120H188" stroke="${inlay}" stroke-width="4"/>
-      ${tier===0?'<path d="M43 94l24 -1m26 21 15 -2m46 11 23 -2M51 111l12 1" stroke="#f99a49" stroke-width="3"/>':
+      ${tier===0&&!blue?'<path d="M43 94l24 -1m26 21 15 -2m46 11 23 -2M51 111l12 1" stroke="#f99a49" stroke-width="3"/>':
         '<path d="M65 125 92 107 112 120 132 107 159 125M53 111 72 127M171 111 152 127" stroke="'+trim+'" stroke-width="4"/>'}
       <path d="M30 77H194V63L183 45H41L30 63Z" fill="${inlay}"/>
       <path d="M39 72 47 57H177L185 72Z" fill="#fff4aa" stroke="${trim}" stroke-width="4"/>
@@ -582,6 +643,8 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     if(done){
       find('.ruinsGrid').inert=true;
       find('.ruinInfoButton').disabled=true;
+      const gift=find('.rpEntry');
+      if(gift)gift.disabled=true;
       const skip=find('.drawDismiss');
       skip.dataset.action='skipRuins';
       skip.textContent='跳過開箱';
@@ -635,7 +698,13 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     }
     finishFlight=trip.onfinish=land;
   }
-  const ruinWallet=()=>`<div class="ruinsWallet"><span>${I('shovel')}遺跡鏟 ${fmt(shovels())}</span><span>${I('gem')}寶石 ${fmt(data.gems)}</span></div>`;
+  const ruinWallet=()=>`<div class="ruinsWallet"><span>${I(shovelIcon(modes[mode].tool))}${shovelName()} ${fmt(shovels())}</span><span>${I('gem')}寶石 ${fmt(data.gems)}</span></div>`;
+  function ruinTabs(){
+    return `<div class="ruinTabs">${entrances.map(id=>{
+      const {tool}=modes[id],name=tool===147?'應許寶箱':'一般寶箱';
+      return B('ruinMode:'+tool,I(shovelIcon(tool))+name,id===mode?'selected':'',name+(id===mode?'，已選取':''));
+    }).join('')}</div>`;
+  }
   function digChoices(repeat=false){
     return `<div class="drawActions">${[1,5].map(n=>btn('startRuins:'+n,
       '<b>'+(repeat?'再挖 ':'挖掘 ')+n+' 次</b><span>'+costText(priceFor(n))+'</span>',!repeat||n===5?'green':'')).join('')}</div>`;
@@ -646,7 +715,7 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
       const r=itemOf(uid);
       return `<div>${gem(r)}<b>${title(r)}</b><small>${grades[r.grade]}　× ${mult}</small></div>`;
     }).join('');
-    dialog('ruins-result','符文入庫！',`<div class="drawSource">符文遺跡</div>
+    dialog('ruins-result','符文入庫！',`<div class="drawSource">${promised()?'應許遺跡':'符文遺跡'}</div>
       <div class="ruinsResult">${rewards}</div>
       ${ruinDisplay(run,'isOpen')}
       <div class="drawDetail"><b>${boxes[boxTier(run)]}寶箱 × ${boxCount(run)}　獎勵 × ${mult}</b>
@@ -687,31 +756,40 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
   function ruinsInfo(){
     if(pageId&&pageId()!=='rune-ruins')return;
     finishFlight?.();
-    dialog('ruins-info','遺跡說明',`
-      <p>中途離開遺跡，回來仍可繼續挖掘。</p>
+    const {gemPrice,boxes:tiers}=modes[mode];
+    const percent=(n,total)=>Number((100*n/total).toFixed(2))+'%';
+    const total=tiers.reduce((n,groups)=>n+sumWeights(groups),0);
+    dialog('ruins-info',promised()?'應許遺跡':'符文遺跡',`
+      <p>中途離開，回來可繼續挖掘。</p>
       <div class="ruinsGuide">
         <span>${ruinMark('keys')}鑰匙</span><b>每把解一道鎖，集滿兩把開箱</b>
         <span>${ruinMark('upgrades')}升階</span><b>每兩個升一階，最多升兩階</b>
         <span>${ruinMark('doubles')}加倍</span><b>集滿兩個，可開兩個寶箱</b>
       </div>
-      <div class="ruinsPreview">${boxes.map((box,i)=>
-        `<div>${ruinCoffer(i,0,false)}<b>${box}寶箱</b><small>${grades[i]}・${grades[i+1]}</small></div>`).join('')}</div>
+      <b>開箱機率（不含保底）</b>
+      <div class="ruinsPreview">${boxes.map((box,i)=>{
+        const groups=tiers[i],sum=sumWeights(groups);
+        return `<div>${ruinCoffer(i,0,false)}<b>${box} ${percent(sum,total)}</b>${groups.map((g,k)=>
+          `<small>${grades[i+k]} ${percent(g.weight,sum)}</small>`).join('')}</div>`;
+      }).join('')}</div>
       <div class="ruinNotes">
         <b>挖掘 5 次只玩一盤，每箱獎勵 ×5</b>
-        <p>簽到或開活躍寶箱可獲得遺跡鏟。<br>每缺 1 把，可用 ${gemPerDig} 寶石代替。</p>
+        <p>${shovelName()}每缺 1 把，可用 ${gemPrice} 寶石代替。</p>
       </div>
       ${btn('runeRuins','知道了','green')}`,{cls:'ruinsRules',close:'runeRuins'});
   }
   function runeRuins(){
+    if(!runeReady())return;
     quote=null;
     const run=ruinsPending()?data.ruins:null;
-    const body=run?ruinBoard(run):`${ruinWallet()}${ruinEntrance()}
-      ${runeReady()?`<div class="drawDetail"><b>${I('ruinKey')} 找到兩把鑰匙，開箱拿符文</b></div>${digChoices()}`:
-        `<div class="drawDetail"><b>${I('lock')} 獲得第一枚符文後開放</b><small>${note}</small></div>`}`;
+    if(run)mode=run.mode??1;
+    const packs=runePackEntry?.()??'';
+    const body=run?ruinBoard(run)+packs:`${ruinTabs()}<div class="ruinSupplies">${ruinWallet()}${packs}</div>${ruinEntrance()}
+      <div class="drawDetail"><b>${I('ruinKey')} ${promised()?'主武器・流星符文':'找到兩把鑰匙，開箱拿符文'}</b></div>${digChoices()}`;
     const back=btn('activities','返回活動','drawDismiss');
     const controls=canAutoDig()?`<div class="pair">${back}${btn('autoDig','自動挖掘','green mini')}</div>`:back;
-    dialog('rune-ruins','符文遺跡',`${B('ruinsInfo','!','round ruinInfoButton','查看遺跡玩法與寶箱獎勵')}${body}
-      ${controls}`,{cls:'drawPage ruinsSheet '+(run?'digging':'atEntrance'),close:'activities'});
+    dialog('rune-ruins',promised()?'應許遺跡':'符文遺跡',`${B('ruinsInfo','!','round ruinInfoButton','查看遺跡玩法與開箱機率')}${body}
+      ${controls}`,{cls:'drawPage ruinsSheet '+(promised()?'promised ':'')+(run?'digging':'atEntrance'),close:'activities'});
   }
   function receipt(items){
     return items.map(r=>B('lootRune:'+r.uid,gem(r)+title(r),'runeReceipt',grades[r.grade]+title(r)+' 查看符文')).join('');
@@ -723,6 +801,13 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
   }
   // 金幣洞窟共用一套波次。各階建議戰力與成長係數取自難度表。
   const caveLevels=window.ACORN_TABLES.challenges.cave.levels,caveCap=caveLevels.length;
+  // 所有難度共用。舊版只留首勝收據和通關紀錄，無法回推失敗或退出次數。
+  function caveAccess(d,day,claim){
+    const capacity=ACORN_TABLES.challenges.access.caveDaily+(window.OfferLedger?.active(d,platform,123)?OfferLedger.caveBonus():0);
+    const ledger=d.caveEntry;
+    const used=ledger?.day===day?ledger.used:Number(platform.claimed(claim)||d.trail?.some(r=>r.day===day)||false);
+    return {capacity,used,remaining:ledger?.day>day?0:Math.max(0,capacity-used)};
+  }
   const validLevel=(n,limit)=>Number.isInteger(n)&&n>=1&&n<=limit;
   // 舊檔只保留最近七筆通關紀錄，還沒有難度欄位的紀錄一律視為第 1 階。
   function clearedLevel(d){
@@ -747,8 +832,9 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     const day=platform.clock.day(),d=new Date(day+'T00:00:00');
     const start=+d,end=d.setDate(d.getDate()+1);
     const seed=Math.floor(Date.parse(day)/86400000);
-    return {...caveStats(level),name:'金幣洞窟 · 難度 '+level,goldCave:true,
-      seed,startTime:start,endTime:end,day,claim:daily.id+'-'+day};
+    const claim=daily.id+'-'+day;
+    return {...caveStats(level),...caveAccess(data,day,claim),name:'金幣洞窟 · 難度 '+level,goldCave:true,
+      seed,startTime:start,endTime:end,day,claim};
   }
   const today=()=>caveRoute(caveLimit());
   function dailyPage(){
@@ -756,7 +842,8 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     caveLevel=limit;
     const t=caveRoute(caveLevel),done=platform.claimed(t.claim);
     const arrow=(step,label)=>B('caveStep:'+step,I('arrow'),'caveArrow',label,!validLevel(t.level+step,limit));
-    dialog('daily','金幣洞窟',`<div class="drawSource">每日副本</div>
+    dialog('daily','金幣洞窟',`<div class="drawSource" data-entry-day="${t.day}">洞窟入場券
+      <span class="entryTicket" data-ticket="caveTicket" title="金幣洞窟入場券" aria-label="持有 ${t.remaining} 張">${I('caveTicket')}${t.remaining}</span></div>
       <div class="caveCart">${I('goldCart')}</div>
       <div class="caveDial">
         <div class="caveSelect">${arrow(-1,'降低難度')}<b>難度 <output for="caveLevel">${t.level}</output></b>${arrow(1,'提高難度')}</div>
@@ -767,8 +854,9 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
         <div>${I('coin')}<span data-cave-gold>${fmt(t.gold)}</span>　${I('gem')}${fmt(t.gems)}</div>
         <small>${done?'本階獎勵預覽，明日可再領':'所有難度共用，每日午夜重置'}</small></div>
       <div class="drawDetail"><b>擊退四波敵人，再打倒洞窟首領</b>
-        <small data-cave-best>${caveBest(t.day,t.level)}</small></div>
-      ${btn('depart',done?'再挑戰':'挑戰','green caveStart')}`,
+        <small><span data-cave-best>${caveBest(t.day,t.level)}</span><span>每日補至 ${t.capacity} 張，退出不退券</span></small></div>
+      ${btn('depart',!t.remaining?'今日入場券已用完':(done?'再挑戰':'挑戰')+
+        '<span class="ticketCost" aria-label="消耗 1 張金幣洞窟入場券">'+I('caveTicket')+' × 1</span>','green caveStart',!t.remaining)}`,
       {cls:'drawPage caveSheet',close:'events'});
     const slider=document.getElementById('caveLevel');
     slider.addEventListener('input',()=>selectLevel(slider.valueAsNumber));
@@ -798,7 +886,15 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
   function depart(){
     const limit=caveLimit(),level=caveLevel??limit;
     if((pageId&&pageId()!=='daily')||!validLevel(level,limit))return;
-    fight(0,true,caveRoute(level));
+    const route=caveRoute(level);
+    if(!route.remaining)return notice('今日洞窟入場券已用完。');
+    if(!platform.transact({},{mutate:d=>{
+      const access=caveAccess(d,route.day,route.claim);
+      if(!access.remaining||route.day!==platform.clock.day())return false;
+      d.caveEntry={day:route.day,used:access.used+1};
+      taskEvent?.(d,'cave');
+    }}))return notice('未能儲存進度，請重新進入洞窟。');
+    fight(0,true,route);
   }
   function finish(t,s,quit){
     const active=platform.event({start:t.startTime,end:t.endTime}).active;
@@ -811,6 +907,7 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
           claimId:claimed?undefined:t.claim,
           mutate:d=>{
             d.caveCleared=Math.max(clearedLevel(d),t.level);
+            taskKills?.(d,s);
             const best=Math.min(s.seconds,d.trail.find(r=>r.day===t.day&&(r.level??1)===t.level)?.seconds??Infinity);
             d.trail=[{day:t.day,seconds:best,level:t.level},...d.trail.filter(r=>r.day!==t.day||(r.level??1)!==t.level)].slice(0,7);
           }
@@ -821,13 +918,13 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     home();
     dialog('expedition-result',s.win?'洞窟通關':'挑戰結束',`<div class="lead">${t.name}　·　${clock(s.seconds)}</div><p>${message}</p>${reportButtons?.(s)??""}<div class="pair">${btn('home','回大廳')}${btn('daily','返回洞窟','green')}</div>`);
   }
-  return {stats,sources,today,name:()=>current().name,finish,runeReady,ruinsDone,ruinsPending,battleDrop,receipt,lootDetail,commands:{
+  return {stats,sources,today,name:()=>current().name,finish,runeReady,ruinsDone,ruinsPending,battleDrop,addRune,gem,receipt,lootDetail,commands:{
     camp,daily:dailyPage,caveStep,hero:i=>select(i,true),rune:i=>wearRune(i,true),depart,
     rosterHero:()=>roster(),rosterRune:()=>{filter=0;runePage()},
     seeHero:roster,seeRune:uid=>{
       if(itemOf(uid))runePage(previewUid===uid&&pageId?.()==='roster-rune'?0:uid);
     },
     runeFilter:i=>{if(Number.isInteger(i)&&i>=0&&i<=pools.length){filter=i;runePage()}},
-    wearHero:select,wearRune,upgradeHero:upgrade,runeRuins,ruinsInfo,startRuins,payRuins,cancelRuins,digRune,autoDig,skipRuins
+    wearHero:select,wearRune,upgradeHero:upgrade,runeRuins,ruinMode,ruinsInfo,startRuins,payRuins,cancelRuins,digRune,autoDig,skipRuins
   }};
 };

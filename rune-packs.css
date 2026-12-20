@@ -1,0 +1,67 @@
+/* 遺跡入口與挖掘中共用同一顆禮包鍵。 */
+.ruinSupplies{display:flex;align-items:center;justify-content:center;width:100%;gap:12px}
+.ruinSupplies .ruinsWallet{gap:11px;padding-inline:9px;font-size:13px}
+.ruinSupplies .ruinsWallet span{white-space:nowrap}
+.rpEntry{position:relative;display:grid;place-items:center;flex:none;width:48px;height:48px;filter:drop-shadow(0 3px #1b101c)}
+.rpEntry::before{content:'';position:absolute;inset:2px 3px 5px;border:var(--line);border-radius:50%;background:linear-gradient(#fff6bd,#ffb645);box-shadow:inset 0 -4px #bd5920,inset 0 0 0 2px #fff4ca}
+.rpEntry .icon{position:absolute;width:36px;height:36px;top:0;rotate:-9deg}
+.rpEntry span{position:absolute;bottom:0;color:#fff2c1;-webkit-text-stroke:3px #281426;paint-order:stroke fill;font-size:14px;letter-spacing:1px}
+.rpEntry .badge,.rpTabs .badge{z-index:2;right:-2px;top:-3px;width:16px;height:16px;font-size:12px}
+.ruinsSheet.digging .rpEntry{position:absolute;right:11px;top:72px;z-index:4}
+.sheet.drawPage.rpShop{--dusk:#261939;--sky:#694290;pointer-events:auto;padding-inline:13px;gap:6px;
+  background:linear-gradient(#1911299c,#45297898 40%,#211638ef),url(art/arena-04.webp) center/cover}
+.rpShop.rpPeriod0{--tint:#38cabb;--deep:#17625c;--lite:#defff0}
+.rpShop.rpPeriod1{--tint:#bd8aff;--deep:#633898;--lite:#fff0ff}
+.rpShop.rpPeriod2{--tint:#ffb640;--deep:#ac4c20;--lite:#fff4c8}
+.rpShop .rpWallet{display:grid;width:100%;grid-template-columns:1.1fr 1fr .82fr .82fr;gap:3px}
+.rpWallet span{display:flex;justify-content:center;align-items:center;gap:3px;border-radius:18px;border:1px solid #d79448;background:#241830db;min-height:29px;font-size:13px;color:#fff4d4}
+.rpWallet .icon{width:21px;height:21px;flex:none}
+.rpTabs{display:flex;gap:4px;width:100%;padding:4px;background:#211431e6;border:2px solid #c69365;border-radius:15px}
+.rpTabs button{position:relative;flex:1;min-height:38px;font-size:16px;color:#e6d6ef}
+.rpTabs button.active{color:#411f12;border-radius:10px;background:linear-gradient(#fff8ad,#ffbc45);box-shadow:inset 0 2px #fffbdc,inset 0 -4px #d17620;text-shadow:0 1px #fffcc9}
+.rpReset{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;line-height:22px;color:#fff0c7}
+.rpReset time{font-variant-numeric:tabular-nums;color:#ffdf71}
+.rpReset .icon{width:19px;height:19px}
+.rpGrid{display:grid;align-self:stretch;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(167px,1fr));gap:11px 6px;min-height:0;max-height:458px;flex:auto;overflow-y:auto;scrollbar-width:none;padding:5px 3px 10px;background:#1b122b75;border-radius:17px}
+.rpRow{position:relative;display:grid;place-items:stretch;justify-content:stretch;grid-template-columns:1fr;grid-template-rows:30px 1fr 22px 34px;min-width:0;overflow:hidden;
+  border:2.5px solid #261320;border-radius:13px;color:#fff5cc;text-shadow:0 2px #2b153c;
+  background:linear-gradient(150deg,var(--lite),color-mix(in srgb,var(--tint),white 46%));box-shadow:0 4px #201127,inset 0 0 0 2px #fff9}
+.rpRow.free{--tint:#94da52;--lite:#f8ffd4;--deep:#33733f}
+.rpRate{font-size:13px;align-self:start;color:var(--deep);text-shadow:0 1px #ffffe7}
+.rpName,.rpPrice{display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;line-height:1}
+.rpName{font-size:15px;background:linear-gradient(var(--tint) -90%,var(--deep));border-bottom:2px solid #4c2730;box-shadow:inset 0 2px #fff6}
+.rpPrice{color:#411f16;text-shadow:0 1px #fffac4;font-size:15px;letter-spacing:-.2px;background:linear-gradient(#ffe986,#ffb632);border-top:2px solid #81462b;box-shadow:inset 0 -4px #da7521,inset 0 2px #fffbb2;padding-bottom:1px}
+.rpRow.free .rpPrice{background:linear-gradient(#74d75b,#159054);color:#fffde8;text-shadow:0 1.5px #16472b;box-shadow:inset 0 -4px #126b39,inset 0 2px #d3ff9d}
+.rpRow.taken{filter:saturate(.54)}
+.rpRow:disabled .rpPrice{background:#e1d5b2;color:#644632;text-shadow:0 1px #fff5cf;box-shadow:inset 0 -3px #ad9176}
+.rpPrice .icon{width:17px;height:17px}
+.rpLoot{display:grid;grid-template-columns:repeat(2,1fr);align-content:center;justify-items:center;gap:5px 3px;padding:4px 3px}
+.rpSlot{position:relative;display:grid;place-items:center;width:100%;max-width:44px;aspect-ratio:1;background:linear-gradient(#fffbe4,#ffdb81);border:1.8px solid #74412c;border-radius:9px;box-shadow:inset 0 2px #fff8,0 2px #6138215c}
+.rpSlot .icon{width:80%;height:80%;margin-top:-4px;filter:drop-shadow(0 1px 0 #63271955)}
+.rpSlot b{position:absolute;bottom:0;left:-2px;right:-2px;font-size:12px;color:white;text-shadow:0 1px #291a28;-webkit-text-stroke:2.6px #291a28;paint-order:stroke fill;line-height:1.15}
+.rpSlot.item2,.rpSlot.item147,.rpSlot.item163,.rpSlot.choice,.rpSlot.item5141{background:linear-gradient(#ffe1ff,#bd7bee);border-color:#532958}
+.rpSlot.item125,.rpSlot.item5000{background:linear-gradient(#e4ffff,#68c3ee);border-color:#2a4d6f}
+.rpSlot.choice::before{content:'選';position:absolute;z-index:1;right:-4px;top:-4px;font:900 11px/16px var(--print);width:17px;border:1px solid #6e3319;background:#ffbd31;border-radius:50%;text-shadow:none;color:#512411}
+.rpLoot.size3 .rpSlot:first-child,.rpLoot.size2 .rpSlot{grid-column:span 2}
+.rpLoot.size2{gap:6px}
+.rpShop .rpBottom .drawDismiss{height:34px}
+.sheet.rpDialog{width:320px;display:grid;gap:12px;justify-items:stretch;padding:34px 15px 17px}
+.rpDialog .cross{right:4px}
+.rpItems{display:grid;gap:4px}
+.rpItems>div{display:grid;grid-template-columns:35px 1fr auto;align-items:center;gap:6px;min-height:35px;padding:1px 10px 1px 5px;border-radius:8px;background:#fffcddc4;font-size:15px;text-align:left}
+.rpItems>div>.icon{justify-self:center;width:27px;height:27px}
+.rpItems>div>b{color:#176953}
+.rpItems .runeStone,.rpItems .rpMark{width:32px}
+.rpDialog .pair{margin:0;gap:8px}
+.rpDialog .pair .btn{flex:1;margin:0;min-width:0;font-size:17px;padding:0 6px}
+.rpDialog .btn:disabled{filter:grayscale(1);opacity:.57}
+.rpSelector{background:#e5bc79;box-shadow:inset 0 2px 4px #66352288;border:2px solid #8b502b;border-radius:12px;overflow:hidden}
+.rpSelector strong{display:block;background:#225d50;font-size:15px;line-height:30px;color:#fff3c6}
+.rpOptions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-height:calc(265px + min(var(--extra),55px));overflow-y:auto;scrollbar-width:thin;padding:5px;gap:5px}
+.rpOptions button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:62px;font-size:12px;color:#4d2515;border:2px solid #a36636;background:linear-gradient(#fffbe3,#f8d598);border-radius:9px;box-shadow:0 2px #a96940}
+.rpOptions button.selected{border-color:#12563f;background:#c8f3ae;box-shadow:inset 0 0 0 2px #64b563,0 2px #185c48}
+.rpOptions button>.icon{position:absolute;top:2px;right:1px;width:20px;height:20px;filter:drop-shadow(0 1px #fff)}
+.rpMark{display:grid;place-items:center;aspect-ratio:1;width:37px;background:linear-gradient(145deg,#efd4ff,#a362cf);border:2px solid #471f50;border-radius:9px 3px;box-shadow:inset 0 0 0 2px #ffed93}
+.rpMark>.icon{width:74%;height:74%}
+.rpDialog small{font-size:13px}
+.rpShop button:focus-visible,.rpDialog button:focus-visible{outline:3px solid #fff;outline-offset:-3px}

@@ -74,7 +74,7 @@
   const stars=n=>'<span class="relicStars" aria-label="'+n+' 星">'+Array.from({length:5},(_,i)=>
     '<i class="rs'+(n>i+10?3:n>i+5?2:n>i?1:0)+'">★</i>').join('')+'</span>';
   const grades={3:'稀有',4:'史詩',5:'傳說',6:'神話'};
-  window.createSeals=function({data,I,B,btn,fmt,dialog,notice,play,bookTabs=()=>'',isShop=()=>false,shopTab,pageId},platform){
+  window.createSeals=function({data,I,B,btn,fmt,dialog,notice,play,bookTabs=()=>'',isShop=()=>false,shopTab,pageId,taskEvent,taskWish},platform){
     const {items:all,sets}=window.ACORN_TABLES.relics;
     const byId=new Map(all.map(t=>[t.id,t])),art=window.relicArt;
     const lookup=id=>byId.get(id);
@@ -250,6 +250,8 @@
       if(!platform.transact({wishStones:-n},{mutate:d=>{
         R.init(d);
         for(let i=0;i<n;i++)results.push(W.draw(d,()=>platform.random()));
+        taskEvent?.(d,'draw',n);
+        taskWish?.(d,results);
       }})){
         if(here()==='store')shopTab(2);
         return fail();

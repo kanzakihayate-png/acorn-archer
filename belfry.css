@@ -11,6 +11,21 @@
 .towerPath .round{position:absolute;top:50%;translate:0 -50%;right:10px;z-index:1}
 .towerPath .towerPrev{left:10px;right:auto}
 .towerPrev .icon{scale:-1 1}
+.towerTraits{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;font-size:12px;color:#772e1a}
+.towerTraits span{border:1px solid #b7834f;border-radius:8px;padding:2px 7px;background:#ffe7ad}
+.towerEntry{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 6px}
+.towerEntry .ticketCount{display:flex;align-items:center;gap:5px;justify-content:center;min-height:40px;font-size:15px;white-space:nowrap}
+.towerEntry .ticketCount b{display:grid;place-items:center;width:24px;height:24px;color:#fff9dc;background:#247354;border:2px solid #492915;border-radius:50%;font-size:17px}
+.towerEntry .btn{margin:0;min-width:0;height:51px;flex:1;max-width:185px;flex-direction:column;gap:0;line-height:1.2}
+.towerResult .btn:has(.ticketCost){height:52px;flex-direction:column;line-height:1.15;gap:0}
+.towerEntry .ticketCount{gap:0}
+.towerEntry .ticketCount b{margin-left:-10px;z-index:1}
+.entryTicket{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:77px;height:30px;padding:0 14px 1px 6px;background:#26191bf2;color:#fff9df;border-radius:18px;box-shadow:inset 0 2px 3px #0007,0 1px 0 #ffd8759c;font:900 17px/1 var(--print);letter-spacing:0;text-shadow:0 2px #241412}
+.entryTicket .icon{width:36px;height:36px;flex:none;filter:drop-shadow(0 1px 0 #fff7bd)}
+.btn .ticketCost{display:inline-flex;align-items:center;gap:3px;line-height:1;font-size:14px;letter-spacing:0;color:#fff5ce;white-space:nowrap}
+.btn .ticketCost .icon{width:24px;height:24px;margin:0}
+.recipe .towerPurchase{display:flex;gap:6px;align-items:center;justify-content:center}
+.recipe .towerPurchase .icon{width:42px;height:42px}
 .towerPrize{margin:10px 0 4px;padding:7px 4px 5px;background:#efd29b;border-radius:11px;box-shadow:inset 0 2px #bf8b53}
 .towerPrize>b{font-size:14px;color:#6d3d21}
 .towerLoot{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:4px}

@@ -1,5 +1,5 @@
 'use strict';
-window.createSmith=({data,I,B,btn,dialog,notice,commitChange,play},currentPage)=>{
+window.createSmith=({data,I,B,btn,dialog,notice,commitChange,play,taskEvent},currentPage)=>{
   const {slots,grades,smithCount:need}=ACORN_TABLES.equipment;
   // 只列本作可用的精良備品。預覽與寫入都重新排除穿戴中及原始裝備。
   function groups(d){
@@ -134,6 +134,8 @@ window.createSmith=({data,I,B,btn,dialog,notice,commitChange,play},currentPage)=
       d.gearItems=d.gearItems.filter(item=>!parts.has(item.id));
       for(const {slot} of plans)d.gearItems.push({id:d.gearNext++,slot,grade:2,source:'smith'});
       d.weekFuse+=plans.length;
+      taskEvent?.(d,'fuse',plans.length);
+      taskEvent?.(d,'gear',plans.length);
     }))return;
     pending=null;chosen=[];
     play('level');

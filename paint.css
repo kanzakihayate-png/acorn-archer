@@ -48,6 +48,9 @@ body:after{content:"";box-shadow:inset 0 0 7vmin 1vmin #32120035;z-index:6;mix-b
 .profile>span:nth-child(3){font:900 10px/1.2 var(--num);color:#ffd976}
 .profile .force{display:flex;align-items:center;gap:1px;font:900 10px/1.15 var(--num);color:#fff1c3}
 .profile .force .icon{width:11px;height:11px}
+.recordPower{display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;color:var(--pine)}
+.recordPower b{font:900 16px/1.5 var(--num)}
+.recordPower .icon{width:21px;height:21px}
 .counter{height:23px;min-width:85px;font-variant-numeric:tabular-nums;gap:3px;padding:0 13px 0 19px;background:#36251df5;color:var(--milk);border:2px solid var(--ink);border-radius:18px;box-shadow:0 1px 0 var(--ink),inset 0 0 0 1px #ffdd9966}
 .counter>.icon{position:absolute;width:29px;height:29px;left:-11px;top:-5px;rotate:-6deg}
 .counter .add{background:#8cb94e;border:1.8px solid var(--ink);border-radius:50%;position:absolute;right:-7px;font:900 15px/14px var(--num);width:17px;height:17px;color:white;text-shadow:0px 1px 0 var(--ink)}
@@ -151,7 +154,8 @@ body:after{content:"";box-shadow:inset 0 0 7vmin 1vmin #32120035;z-index:6;mix-b
 .compact .medal .caption{font-size:12px;margin-top:-1px}
 .compact .badge{width:15px;height:15px;font-size:11px;line-height:11px;right:-2px}
 .compact .status{top:10px;gap:0;justify-content:space-between}
-.compact .profile{margin:0 4px 0 0;padding:0 7px 0 30px;height:31px;width:84px;justify-content:center}
+.compact .profile{margin:0 4px 0 0;padding:0 7px 0 30px;height:31px;min-width:84px;justify-content:center}
+.compact .profile .force{letter-spacing:0;white-space:nowrap}
 .compact .profile .face{width:37px;height:37px;top:-8px;left:-4px}
 .compact .face img{width:68px;left:-17px}
 .compact .profile>span:nth-child(3){font-size:10px}
@@ -215,6 +219,7 @@ body:after{content:"";box-shadow:inset 0 0 7vmin 1vmin #32120035;z-index:6;mix-b
 .sheet small .icon{display:inline-block;width:17px;height:17px}
 .rows{display:grid;gap:7px;margin:6px auto 11px}
 .map-sheet .rows,.records-sheet .rows,.events-sheet .rows,.starLoot .rows{max-height:375px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;padding:2px 5px 5px 2px}
+.records-sheet .rows{max-height:min(375px,calc(334px + var(--extra,0px)))}
 .gro-stats.lootOdds{max-height:180px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
 .starSheet .rows{grid-template-rows:none;grid-auto-rows:83px;max-height:265px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
 .row{display:flex;align-items:center;text-align:left;gap:8px;font-size:13px;padding:9px 8px 10px;background:#fff3cf;border:1.8px solid #92522c;border-radius:9px;box-shadow:0 2px #d5a063;min-height:60px}
@@ -541,7 +546,7 @@ body[data-floor] #land{background-image:url(art/belfry.svg);background-size:cove
 .received .icon{width:44px;height:44px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#leaves,.glint{display:none}}
 
-/* 冒險任務與森林印記冊 */
+/* 任務中心 */
 .sheet.task-sheet{width:334px;padding:35px 14px 19px}
 .task-sheet.task-center{align-self:start;margin-top:52px;animation:none;height:476px;display:flex;flex-direction:column}
 /* 分頁掛在固定高度的面板下緣，切換時位置不變。 */
@@ -551,9 +556,10 @@ body[data-floor] #land{background-image:url(art/belfry.svg);background-size:cove
 .task-sheet .task-points{flex:none;display:block;width:44px;height:44px;padding-top:6px;border:2px solid var(--ink);border-radius:10px;background:linear-gradient(#5fb3e8,#2c7bbf);color:#fff;font:900 11px/1.2 var(--num);text-align:center;text-shadow:0 1px var(--ink);white-space:normal;word-break:keep-all}
 .task-sheet .task-points::first-line{font-size:15px}
 .task-sheet .task-row[data-state=done]>.task-points{filter:grayscale(.6)}
-.task-summary{min-height:100px;display:flex;align-items:center;justify-content:center;gap:13px;background:linear-gradient(120deg,#ffde8d,#fff5cf);border:2px solid #95552b;border-radius:13px;text-align:left}
-.task-summary>.icon{width:61px;height:61px;rotate:-7deg}
-.task-summary small{margin-top:7px}
+.task-sheet .task-points span{display:block;font-size:10px}
+.task-balance{display:grid;gap:2px;font-size:10px}
+.task-activity .task-balance strong{font-size:20px}
+.task-track{gap:8px}
 .task-activity{padding:5px 8px 7px;border:2px solid #93512e;border-radius:13px;background:#ffe69a;box-shadow:inset 0 2px #fff4c4,0 2px #e6ad66}
 .task-activity>div:first-child,.task-caption,.task-sheet .task-row small,.task-sheet .task-row small span{display:flex;align-items:center}
 .task-activity>div:first-child{justify-content:space-between;padding-left:3px;font-size:13px}
@@ -565,12 +571,12 @@ body[data-floor] #land{background-image:url(art/belfry.svg);background-size:cove
   color:#fff5d0;background:linear-gradient(#497b6c,#235345);box-shadow:inset 0 2px #fff5,inset 0 -3px #113d31,0 1px #86552e;
   font:900 20px/1 var(--print);text-shadow:0 2px #13352d}
 .bookTabs .bookOdds::before{content:'';position:absolute;inset:-6px -2px -6px -6px;border-radius:50%}
-.task-rail{height:9px;border:1.5px solid #6c3a24;background:#bc7642;overflow:hidden;border-radius:8px;margin:7px 2px 5px}
+.task-rail{height:9px;border:1.5px solid #6c3a24;background:#bc7642;overflow:hidden;border-radius:8px;position:absolute;top:16px;left:0;right:9%}
 .task-rail>i{display:block;background:#4eae71;box-shadow:inset 0 2px #a2ea8a;height:100%}
-.task-chests{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.task-chest{height:47px;flex-direction:column;line-height:1;font-family:var(--num);font-size:12px;border-radius:10px}
+.task-chests{display:grid;position:relative;flex:1;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.task-chest{height:51px;flex-direction:column;gap:2px;line-height:1;font-family:var(--num);font-size:12px;border-radius:10px;position:relative}
 .task-chest>.icon:first-child{width:31px;height:31px}
-.task-chest.task-locked{filter:grayscale(.8);opacity:.75}
+.task-chest.task-locked>.icon{filter:saturate(.38)}
 .task-chest.task-lit{border:2px solid var(--ink);background:#ffbf35;box-shadow:0 2px var(--ink),inset 0 2px #fff8a8}
 .task-chest.task-lit .badge{top:-5px;right:-3px}
 .task-chest.task-opened{filter:none;background:#cde0a6;color:#264c36;box-shadow:inset 0 0 0 2px #58885a}
@@ -651,7 +657,50 @@ body[data-floor] #land{background-image:url(art/belfry.svg);background-size:cove
 .huntYield{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:900;background:#ffe5a1;border:2px solid #9c542a;border-radius:13px;margin:8px auto 12px;padding:10px 5px;font-size:15px}
 .huntYield .icon{width:22px;height:22px}
 .huntNext{color:var(--pine)}
-.task-sheet .rows{overscroll-behavior:contain;scrollbar-width:thin;max-height:none;flex:1;min-height:0}
+.task-sheet .rows{width:100%;overscroll-behavior:contain;scrollbar-width:thin;max-height:none;flex:1;min-height:0;align-content:start;position:relative;padding:3px 2px 6px}
+.task-sheet .task-row{min-height:56px;padding:4px 6px}
+.task-sheet .rows{gap:5px}
+.task-sheet .task-row .btn{height:34px;flex:none}
+.task-row .task-label{min-width:0;line-height:1.35}
+.task-label>b{display:block;text-wrap:pretty}
+.task-progress{position:relative;overflow:hidden;margin-top:3px;text-align:center;color:#fff6dd;background:#69412d;border:1.5px solid #53301e;border-radius:9px;font:900 11px/14px var(--num);font-variant-numeric:tabular-nums}
+.task-progress i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#64c579,#2a8e57)}
+.task-progress span{position:relative;text-shadow:0 1px 2px #20160c,0 0 2px #20160c}
+.task-sheet .feat-loot{flex:none;display:flex;gap:2px}
+.feat-loot .task-loot{width:43px;height:46px;padding:2px;background:linear-gradient(#ffeaa0,#e9ae5f);border-radius:8px;border:1.5px solid #9c612e}
+.task-loot{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;gap:2px;font:900 12px/1 var(--num)}
+.task-loot .icon{width:27px;height:27px}
+.feat-info{width:28px;height:34px;flex:none}
+.feat-info span{position:relative;width:16px;height:16px;border:2px solid #4f331f;background:linear-gradient(135deg,#fff,#9bdeef);border-radius:50%}
+.feat-info span:after{content:"";width:4px;height:10px;background:#6d4025;border-radius:4px;position:absolute;top:10px;left:12px;rotate:-42deg}
+.task-tab-3 .task-row{min-height:74px}
+.task-preview{position:absolute;z-index:4;inset:25px 10px 10px;display:grid;place-items:center;background:#492b1550;border-radius:14px}
+.task-preview section{width:90%;padding:10px 14px;max-height:90%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:#38261b;color:#fff6d8;border:2px solid #ffce73;box-shadow:0 4px 12px #25140c80;border-radius:13px}
+.task-preview section>b{display:block;color:#ffdc81;font-size:16px;margin-bottom:4px}
+.task-preview section>div{display:flex;align-items:center;gap:6px;padding:7px 1px;border-top:1px solid #ffd68140;font-size:13px;text-align:left}
+.task-preview section>div>span{flex:1}
+.task-preview section>div>span+span{text-align:right}
+.task-preview .current-feat{color:#a2efb1}
+.task-preview .icon{width:27px;height:27px}
+.task-sheet.task-background{position:absolute;pointer-events:none}
+.sign-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 5px;padding:2px}
+.sign-cell{position:relative;display:flex;flex-direction:column;overflow:hidden;height:74px;justify-content:start;border-radius:10px;border:2px solid #86502b;background:linear-gradient(#fff9dd,#ffe3a4);box-shadow:0 2px #c38248,inset 0 0 0 2px #fff6d7;color:#422615;gap:2px}
+.sign-day{display:block;background:#996134;color:#fff5d4;font:900 12px/19px var(--print);width:100%}
+.sign-loot{display:flex;justify-content:space-evenly;width:100%;align-items:center}
+.sign-loot .icon{width:32px;height:32px}
+.sign-big{grid-column:span 2;border-color:#7f4822;background:linear-gradient(#fff593,#ffbd48)}
+.sign-big .sign-day{background:#ae4d1d}
+.sign-final{border-color:#6b3784;background:linear-gradient(120deg,#ecc3ff,#fff1bc)}
+.sign-final .sign-day{background:#7f449a}
+.sign-today:enabled{border-color:#105d49;background:linear-gradient(#eeffd2,#8ee59d);box-shadow:0 0 0 2px #ffbf23,0 2px #ab6b27}
+.sign-today:enabled .sign-day{background:#216a53}
+.sign-now{position:absolute;top:0;right:0;padding:0 3px;color:#ffe37c;background:#216a53;font-size:11px;line-height:19px}
+.sign-today:enabled .sign-day{text-align:left;padding-left:5px}
+.sign-cell.sign-paid{opacity:1;filter:none}
+.sign-paid:after{content:"";position:absolute;inset:0;background:#47301973}
+.sign-paid>.icon{position:absolute;top:26px;width:37px;height:37px;z-index:1;filter:drop-shadow(0 2px 2px #342413)}
+.task-tab-0 .rows>.row{margin-top:4px}
+.task-tab-0 .row small{font-size:12px}
 
 /* 戰役結算的勳章、戰報和獎勵共用戰場底圖。未被操作元件覆蓋的地方可點回大廳。 */
 #game[data-page="battle-result"] .shade{

@@ -2,15 +2,15 @@
 'use strict';
 const $=s=>document.querySelector(s), body=document.body, game=$('#game'), lobby=$('#lobby'), field=$('#field'), overlay=$('#overlay'), hud=$('#hud');
 const I=n=>ARTICONS[n]||'', play=n=>Sound.play(n);
-const stamp=(d=new Date())=>d.toLocaleDateString('sv-SE');
-const monday=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return stamp(d)};
+const {day:stamp,week:monday}=AcornTasks;
 const stamina=ACORN_OPERATIONS.energy;
 const progressStep=map=>map.mode==='timed'?(map.timing?.rewardStep||40):map.span;
 const timedProgressFromRooms=(rooms,previous,current)=>Math.floor(rooms*progressStep(current)/previous.span);
-const {account,hunt:huntRules,starRewards,activity:activityRewards,tasks:goalsByTask}=ACORN_OPERATIONS;
+const {account,hunt:huntRules,starRewards,activity:activityRewards}=ACORN_OPERATIONS;
 const signIn=ACORN_OPERATIONS.signIn;
 const signNames={
-  signItem118:'通天塔門票',
+  ...AcornTasks.names,
+  signItem118:'通天塔入場券',signItem139:'競技場兌換券',
   signItem116:'競技場門票',signItem125:'遺跡鏟',signItem137:'快速游獵券',signItem147:'應許遺跡鏟',signItem235:'守衛魔植門票',
   signItem267:'封印之戰掃蕩券',signItem269:'魔物入侵掃蕩卷',signItem270:'深淵之潮掃蕩券',signItem271:'禁錮叢林掃蕩券',
   signItem272:'守衛魔植掃蕩券',signItem279:'貿易券',signItem5000:'隨機卷軸',signItem3500:'隨機 S 史詩裝備'
@@ -45,8 +45,10 @@ const savePlatform=GamePlatform.create({...ACORN_PROJECT,defaults,
     return {gold:320,...old,belfry:{best:[],...old.belfry}};
   },
   validate(s){
-    if(!OfferLedger.valid(s.offers))return false;
+    if(!OfferLedger.valid(s.offers)||!AcornTasks.valid(s.taskProgress)||!IslandRules.valid(s.island)||!AcornArena.valid(s.crossArena))return false;
     const record=t=>t&&typeof t==='object'&&!Array.isArray(t);
+    const entry=(e,key,cap)=>e===undefined||record(e)&&typeof e.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(e.day)&&
+      Number.isFinite(Date.parse(e.day))&&Number.isSafeInteger(e[key])&&e[key]>=0&&e[key]<=cap;
     return ['weekly','feats','clears','claimed','gifts','gear','talent','trail'].every(k=>Array.isArray(s[k]))&&
       ['gear','talent','quality'].every(k=>s[k]===undefined||Array.isArray(s[k])&&s[k].every(n=>Number.isSafeInteger(n)&&n>=0))&&
       (s.accountXpOffset===undefined||Number.isSafeInteger(s.accountXpOffset)&&
@@ -54,6 +56,7 @@ const savePlatform=GamePlatform.create({...ACORN_PROJECT,defaults,
       (s.legacyAccountLevel===undefined||Number.isSafeInteger(s.legacyAccountLevel)&&s.legacyAccountLevel>account.xpSteps.length)&&
       ['aurora','keys','dewKeys','duskKeys','dryDrops','crateStreak','scrolls','accountXp','huntAt','huntCount','quickCount','kills','weekFuse'].every(k=>s[k]===undefined||Number.isSafeInteger(s[k])&&s[k]>=0)&&
       (s.huntDay===undefined||typeof s.huntDay==='string')&&
+      entry(s.caveEntry,'used',Number.MAX_SAFE_INTEGER)&&entry(s.towerEntry,'bought',ACORN_TABLES.challenges.access.buyLimit)&&
       (s.campaignProgressExpanded===undefined||s.campaignProgressExpanded===true)&&
       (s.signInCount===undefined||Number.isSafeInteger(s.signInCount)&&s.signInCount>=0)&&
       (s.signItems===undefined||record(s.signItems)&&Object.entries(s.signItems).every(([k,n])=>
@@ -73,8 +76,14 @@ const savePlatform=GamePlatform.create({...ACORN_PROJECT,defaults,
 // 只在本遊戲收到成功的交易時展演。保持共用平台的即時 status / reason getter。
 const platform=Object.freeze({
   __proto__:savePlatform,
-  transact(delta,options){
-    const ok=savePlatform.transact(delta,options);
+  transact(delta,options={}){
+    const ok=savePlatform.transact(delta,{...options,mutate:d=>{
+      AcornTasks.refresh(d,savePlatform.clock.now());
+      const result=options.mutate?.(d);
+      const spent=savePlatform.data.gems-d.gems;
+      if(spent>0)AcornTasks.event(d,'spend',spent);
+      return result;
+    }});
     if(ok)queueCurrency(delta);
     return ok;
   }
@@ -150,6 +159,7 @@ function restoreProgress(){
   data.huntAt??=platform.clock.now();
   data.huntDay??=platform.clock.day();
   data.huntCount??=0;data.quickCount??=0;
+  AcornTasks.init(data,platform.clock);
 }
 let huntPending=data.huntAt===undefined;
 restoreProgress();
@@ -178,17 +188,9 @@ function commitChange(mutate){
 function refresh(persist=false){
   L.flush();
   let changed=false;
-  const day=platform.clock.day(),week=platform.clock.week();
+  const day=platform.clock.day();
   if(day>data.huntDay){data.huntDay=day;data.huntCount=0;data.quickCount=0;changed=true}
-  if(week!==data.week){
-    Object.assign(data,{week,weekly:[],weekWins:0,weekKills:0,weekFuse:0});
-    data.taskConversion.weekKills50=null;
-    changed=true;
-  }
-  if(day!==data.day){
-    Object.assign(data,{day,claimed:[],dayRuns:0,dayKills:0,dayWins:0,dayUp:0});
-    changed=true;
-  }
+  if(AcornTasks.refresh(data,platform.clock.now()))changed=true;
   const r=platform.clock.regen(data.energy,data.regen,energyCap(),60000*stamina.stepMinutes);
   if(r.value!==data.energy){data.energy=r.value;data.regen=r.from;changed=true}
   if(changed)L.flush('time');
@@ -197,53 +199,23 @@ function refresh(persist=false){
 }
 const maps=Forest.maps.map(m=>m.name),bosses=Forest.kings;
 const gifts=[['coin','金幣','gold'],['gem','寶石','gems'],['potion','復活藥水','potions'],['bolt','體力','energy']];
-const fullyForged=()=>data.gear.every(rank=>rank>=GrowthMath.forgeCosts.length);
 let tab=1;
 const group=i=>['claimed','claimed','weekly','feats'][i];
-function pointTask(key,icon,title,progress){
-  const legacy=data.taskConversion.rebalance;
-  let {goal,points}=goalsByTask[key];
-  if(key==='runs'&&legacy.runs===data.day)points=20;
-  if(key==='kills'&&legacy.kills===data.day)goal=20;
-  if(key==='weekKills'&&legacy.weekKills===data.week)goal=80;
-  if(key==='weekKills'&&data.taskConversion.weekKills50===data.week)points=50;
-  return [icon,title.replace('{n}',goal),progress,goal,0,0,points];
-}
-const tests=(i=tab)=>[[
-  ['calendar','每日簽到',1,1,0,0,0],
-  ['chest','每日補給',1,1,0,100,0]
-],[
-  pointTask('runs','bow','出發冒險 {n} 次',data.dayRuns),
-  pointTask('kills','target','打倒 {n} 隻怪物',data.dayKills),
-  pointTask('forge','gear',fullyForged()?'全身強化滿階':'強化裝備 {n} 次',fullyForged()?goalsByTask.forge.goal:data.dayUp),
-  pointTask('wins','trophy','通關 {n} 次',data.dayWins),
-  pointTask('hunt','leaf','領取遊獵收益',data.huntCount),
-  pointTask('quick','wing','完成快速遊獵',data.quickCount),
-  pointTask('login','calendar','登入遊戲',1)
-],[
-  pointTask('weekKills','bow','本週打倒 {n} 隻怪物',data.weekKills),
-  pointTask('weekWins','trophy','本週通關 {n} 次',data.weekWins),
-  pointTask('weekFuse','gear','本週合成裝備 {n} 次',data.weekFuse)
-],[
-  ['leaf','第一次通關',data.wins,1,1,10],
-  ['acorn','累計打倒 100 隻',data.kills,100,0,350],
-  ['star','集滿六項首勝',data.clears.length,6,1,60]
-]][i];
-const offset=i=>i===1?1:0;
-const taskId=(i,j)=>i===0&&j===1?5:i===1&&j>=4?j+2:offset(i)+j;
-// 活躍只計入已領的任務。陣列沿用舊存檔的固定編號，排序不改編號。
-const taskPeriod=i=>i===3?'ever':i===2?data.week:data.day;
+// 既有簽到及任務收據編號保持固定。移除的通關任務不再產生新收據。
+const taskId=(i,j)=>i===1?(j>=4?j+2:j+1):j;
+const taskPeriod=i=>AcornTasks.period(data,i);
 const taskReceipt=(i,j)=>'task:'+group(i)+':'+taskPeriod(i)+':'+taskId(i,j);
 const taskDone=(i,j)=>data[group(i)].includes(taskId(i,j))||platform.claimed(taskReceipt(i,j))||
   (i===1&&j===6&&data.taskConversion.loginDay===data.day);
 function taskRows(i){
-  return tests(i).map(([icon,title,progress,goal,g,value,points=0],j)=>({
-    j,icon,title,progress,goal,g,value,points,done:taskDone(i,j),ready:progress>=goal
-  }));
+  if(i===0)return [{j:0,ready:true,done:taskDone(0,0)}];
+  if(i===3)return AcornTasks.achievements(data,lv(),taskDone);
+  return AcornTasks.recurring(data,i,taskDone);
 }
 const taskMarks={1:activityRewards.daily,2:activityRewards.weekly};
 function activity(i){
-  const points=Math.min(activityCap,taskRows(i).reduce((n,t)=>n+(t.done?t.points:0),0));
+  const carry=i===1?(taskDone(1,3)?30:0):(taskDone(2,1)?50:0);
+  const points=taskRows(i).reduce((n,t)=>n+(t.done?t.points:0),carry);
   const marks=taskMarks[i].map((reward,j)=>{
     const goal=activityRewards.goals[j],suffix=i+':'+goal+':'+taskPeriod(i);
     const key='task-mark:'+suffix,claimId='task-box:'+suffix;
@@ -323,6 +295,16 @@ const notice=t=>{
   const box=$('#notice');box.textContent=t;box.classList.add('on');clearTimeout(timer);
   timer=setTimeout(()=>box.classList.remove('on'),2200);
 };
+function powerChange(before,after){
+  const delta=after-before;
+  if(!delta)return false;
+  const gain=delta>0,total=fmt(after),amount=fmt(Math.abs(delta));
+  const message='戰力 '+total+'，'+(gain?'提升':'下降')+' '+amount;
+  notice(message);
+  $('#notice').innerHTML=`<span class="powerChange" role="img" aria-label="${message}">
+    <b>${I('shield')}${total}</b><strong class="${gain?'gain':'loss'}">${gain?'↑':'↓'} ${amount}</strong></span>`;
+  return true;
+}
 let towerFloor=0;
 function bookTabs(active){
   const talent=active==='talents';
@@ -331,21 +313,35 @@ function bookTabs(active){
     B(talent?'drawOdds':'sealRates','!','bookOdds',talent?'查看天賦加成與抽卡機率':'查看祈願機率')+'</div>';
 }
 const shared={shopWeek:()=>platform.clock.week(),shopClaim:id=>platform.claimed(id),
+  taskEvent:AcornTasks.event,taskKills:AcornTasks.kills,taskWish:AcornTasks.wish,
   shopTransact:(delta,opts)=>platform.transact(delta,opts),isShop:()=>page==='store',pageId:()=>page,shopDay:()=>platform.clock.day(),shopTab:i=>market.shopTab(i),syncShop:refresh,bookTabs,data,save,commitChange,I,B,btn,reportButtons,badge,medal,dialog,notice,play,home,fight,clock,lv,fmt,money};
 const offers=createOffers(shared,platform);
+const levelGoal=createLevelGoal(shared,platform);
 function energyCap(){return stamina.cap+(offers.active(122)?20:0)}
 shared.energyCap=energyCap;
 const expansion=createBelfry(shared,platform);
-const camp=createCamp(shared,platform);
+shared.towerTickets=expansion.tickets;
+const camp=createCamp({...shared,runePackEntry:()=>runePacks.entry()},platform);
 const rankings=createRankings(shared,camp.name);
 shared.loadout=camp.stats;
 shared.loadoutSources=camp.sources;
+shared.powerChange=powerChange;
 shared.activeRelics=Arena.activeRelics;
 shared.today=camp.today;
 shared.runeReady=camp.runeReady;
 shared.ruinsPending=camp.ruinsPending;
 const seals=createSeals(shared,platform);
-const market=createMarket(shared,platform);
+const market=createMarket({...shared,compactNumber},platform);
+const runePacks=createRunePacks({...shared,market,compactNumber,addRune:camp.addRune,gem:camp.gem},platform);
+const island=createIsland({...shared,overlay,change,syncProgress,L},platform);
+const pvp=createArenaView({...shared,overlay,change,market,addRune:camp.addRune,compactNumber,
+  clearEffects(){clearCurrency();$('#notice').classList.remove('on')},
+  canSkip:()=>offers.active(121),player(frame){
+    const source=camp.sources();
+    if(frame!==undefined)source.frame=frame;
+    const {atk,hp}=camp.stats(growth.stats(),source);
+    return {name:camp.name(),power:GrowthMath.playerPower(data,source),atk,hp};
+  }},platform);
 const smith=createSmith(shared,()=>page);
 shared.smithReady=smith.ready;
 const fair=createFair({I,B,btn,dialog,choose,choiceCard});
@@ -385,29 +381,35 @@ function fit(){
   body.style.setProperty('--board',360*scale+'px');
 }
 function change(id){
+  if(page==='island'&&id!==page)island.leave();
+  if(page==='cross-arena'&&id!==page)pvp.leave();
   if(page!==id){$('#notice').classList.remove('on');clearCurrency()}
   const modal=id!=='lobby-home'&&id!==hudName();
   lobby.inert=field.inert=modal;
   page=game.dataset.page=id;
-}
-// 原作戰力公式尚未拆出，暫以攻擊 ×6 加生命估算。
-function power(){
-  const {atk,hp}=camp.stats(growth.stats());
-  return Math.round(atk*6+hp);
 }
 const currencies={
   energy:['bolt','energy','體力','#ffad26'],gold:['coin','store','金幣','#ffc234'],
   gems:['gem','tasks','寶石','#65ddff'],aurora:['aurora',null,'極光晶','#efabff']
 };
 const balance=k=>k==='energy'?data.energy+'/'+energyCap():fmt(data[k]);
+const power=()=>GrowthMath.playerPower(data,camp.sources());
+// P008 玩家列 21,419 → 21.41K。萬以下與百萬以上的切換點暫按欄寬處理。
+function compactNumber(n){
+  if(n<10000)return fmt(n);
+  const digits=String(n),group=Math.floor((digits.length-1)/3),cut=digits.length-group*3;
+  return digits.slice(0,cut)+'.'+digits.slice(cut,cut+2)+['','K','M','B','T','Q'][group];
+}
+const counterText=k=>k==='energy'?balance(k):compactNumber(data[k]);
 function header(){
   const counter=k=>{
-    const [icon,action,label]=currencies[k],n=balance(k);
-    return B(action,I(icon)+'<span>'+n+'</span><span class="add">+</span>','counter',label+' '+n);
+    const [icon,action,label]=currencies[k];
+    return B(action,I(icon)+'<span title="'+balance(k)+'">'+counterText(k)+'</span><span class="add">+</span>','counter',label+' '+balance(k));
   };
-  const force=fmt(power());
+  const score=power(),force=compactNumber(score);
+  const frame=data.crossArena?.league.frameUntil>platform.clock.now()?' caFrame':'';
   return `<div class="status">
-  ${B('stats','<span class="face"><img alt="" src="art/fox.png"></span><span class="name">'+camp.name()+'</span><span>Lv. '+lv()+'</span><span class="force">'+I('shield')+force+'</span>','profile','玩家紀錄，戰力 '+force)}
+  ${B('stats',`<span class="face${frame}"><img alt="" src="art/fox.png"></span><span class="name">${camp.name()}</span><span>Lv. ${lv()}</span><span class="force" title="戰力 ${fmt(score)}">${I('shield')}${force}</span>`,'profile','玩家紀錄，戰力 '+fmt(score))}
   ${counter('energy')}${counter('gold')}${counter('gems')}</div>`;
 }
 // 領取按鈕會隨入帳重畫。保留舊位置，等同一次操作畫完才定位新的資源列。
@@ -428,7 +430,9 @@ function queueCurrency(delta){
     for(const [k,[,action,label]] of Object.entries(currencies)){
       if(!action||!delta[k])continue;
       for(const button of game.querySelectorAll('.status .counter[data-action="'+action+'"]')){
-        button.querySelector('span').textContent=balance(k);
+        const amount=button.querySelector('span');
+        amount.textContent=counterText(k);
+        amount.title=balance(k);
         button.setAttribute('aria-label',label+' '+balance(k));
       }
     }
@@ -454,7 +458,8 @@ function flyCurrency(gains,delta,origin){
   const targets=gains.map(k=>{
     const [icon,action]=currencies[k];
     const selector='.status .counter[data-action="'+action+'"]';
-    const target=action?bar?.querySelector(selector+' .icon'):overlay.querySelector('.valueBalance .icon');
+    const packTarget=['rune-packs','rune-pack-receipt'].includes(page)&&game.querySelector('.rpWallet [data-rp-item="'+(k==='gold'?1:2)+'"] .icon');
+    const target=packTarget||(action?bar?.querySelector(selector+' .icon'):overlay.querySelector('.valueBalance .icon'));
     if(target)return target;
     // 視窗遮罩會壓暗底圖。僅把受影響的欄位原位提亮，不複製可操作按鈕。
     const counter=action&&backdrop.querySelector(selector);
@@ -521,7 +526,8 @@ addEventListener('resize',clearCurrency);
 addEventListener('pagehide',clearCurrency);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearCurrency()});
 function navigation(active='home'){
-  const available=!platform.claimed(camp.today().claim)||(camp.runeReady()&&(camp.ruinsPending()||data.signItems.signItem125>0));
+  const daily=camp.today();
+  const available=(daily.remaining>0&&!platform.claimed(daily.claim))||(camp.runeReady()&&(camp.ruinsPending()||data.signItems.signItem125>0||data.signItems.signItem147>0));
   return '<nav aria-label="主要功能" class="nav">'+[['store','store','商店'],['equip','gear','裝備'],['home','map','戰役'],['collection','cards','收藏'],['activities','calendar','活動']].map(([k,i,t])=>B(k,I(i)+'<span>'+t+'</span>'+badge(k==='activities'&&available),k===active?'sel':'',t)).join('')+'</nav>';
 }
 function home(){
@@ -550,16 +556,16 @@ function home(){
   ${header()}
   ${B('menu',I('menu'),'round menuButton','選單')}
   <div class="dock left offerDock">${offers.lobby()}${medal('ranking','trophy','排行榜')}</div>
-  <div class="dock right">${medal('tasks','scroll','任務',[0,1,2,3].some(canClaim))}${medal('inventory','bag','背包')}</div>${navigation()}`;
+  <div class="dock right">${levelGoal.entry()}${medal('tasks','scroll','任務',[0,1,2,3].some(canClaim))}${island.entry()}</div>${navigation()}`;
   if(!arena&&data.activeRun)offerRun();
 }
 function dialog(id,title,content,{close='home',cls='',icon,tools=''}={}){
   if(close&&origins.has(id))close=origins.get(id);
   change(id);overlay.hidden=false;
   // 補購與說明窗保留原畫面為不可操作的底圖，切頁時移除。
-  game.querySelector(':scope > .drawBackdrop')?.remove();
   const result=overlay.querySelector('.drawPage');
-  if(result&&['key-buy','seal-buy','side-buy','crate-rates','ruins-cost','ruins-info','smith-confirm','smith-guide'].includes(id)){
+  if(result||id!=='rune-pack-confirm')game.querySelector(':scope > .drawBackdrop')?.remove();
+  if(result&&['key-buy','seal-buy','side-buy','crate-rates','ruins-cost','ruins-info','rune-pack-confirm','rune-pack-receipt','smith-confirm','smith-guide'].includes(id)){
     result.inert=true;
     result.setAttribute('aria-hidden','true');
     result.classList.add('drawBackdrop');
@@ -590,75 +596,117 @@ function dialog(id,title,content,{close='home',cls='',icon,tools=''}={}){
 }
 function taskTrack(){
   if(!taskMarks[tab])return '';
-  const {points,marks}=activity(tab);
-  return `<div class="task-activity"><div><b>${tab===1?'每日':'每週'}活躍 <strong>${points}</strong> / ${activityCap}</b>
-    <small>每 ${activityRewards.goals[0]} 點開一箱</small></div>
-    <div class="task-rail" aria-hidden="true"><i style="width:${points*100/activityCap}%"></i></div>
-    <div class="task-chests">${marks.map(({goal,ready,done,reward},j)=>{
-      const state=done?'已領取':ready?'領取':'未達成';
+  const {points,marks}=activity(tab),reset=tab===2?'week':'day';
+  return `<div class="task-activity"><div class="task-track">
+    <div class="task-balance"><b>${tab===1?'每日':'每週'}活躍</b><strong>${points}</strong></div>
+    <div class="task-chests"><div class="task-rail" aria-hidden="true"><i style="width:${Math.min(100,points*100/activityCap)}%"></i></div>
+    ${marks.map(({goal,ready,done,reward},j)=>{
+      const state=done?'已領取':ready?'領取':'預覽';
       const detail=Object.entries(reward).map(signText).join('、');
-      return B('stamp:'+j,I(done?activityIcon(reward):'chest')+`<b>${goal}</b>`+(done?I('check'):badge(ready)),
-        'task-chest '+(done?'task-opened':ready?'task-lit':'task-locked'),goal+' 活躍 · '+detail+' · '+state,done||!ready);
-    }).join('')}</div>
-    <div class="task-caption">${I('calendar')}${tab===2?'週一':''}更新倒數 <time data-reset="${tab===2?'week':'day'}">${market.resetLeft(tab===2?'week':'day')}</time></div></div>`;
+      return B('stamp:'+j,I(done?'openChest':'chest')+`<b>${goal}</b>`+(done?I('check'):badge(ready)),
+        'task-chest '+(done?'task-opened':ready?'task-lit':'task-locked'),goal+' 活躍 · '+detail+' · '+state,done);
+    }).join('')}</div></div>
+    <div class="task-caption">${I('calendar')}${tab===2?'週一':''}更新倒數 <time data-reset="${reset}">${AcornTasks.left(reset,platform.clock.now())}</time></div></div>`;
 }
 // 領取後當日仍展示本次獎勵。舊版已領過且沒有天數的當天回傳 -1。
 const signIndex=()=>(data.signInCount-Number(taskDone(0,0)))%signIn.length;
 const signText=([key,n])=>(signNames[key]||prizeKinds[key][1])+' × '+fmt(n);
 function signInventory(){
-  const held=Object.entries(data.signItems).filter(([,n])=>n>0);
+  const held=Object.entries({...data.signItems,signItem118:expansion.tickets().count}).filter(([,n])=>n>0);
   if(!held.length)return '';
   return `<div class="row">${I('bag')}<div><b>持有物品</b>
     ${held.map(item=>'<small>'+signText(item)+'</small>').join('')}</div></div>`;
 }
+const taskIcon=key=>prizeKinds[key]?.[0]||({signItem118:'towerTicket',signItem125:'shovel',signItem147:'promiseShovel',signItem5000:'scroll',signItem137:'wing',signItem3500:'gear',signItem116:'cards',signItem235:'leaf',signItem279:'store'})[key]||'bag';
+const taskLoot=reward=>Object.entries(reward).map(([k,n])=>
+  '<span class="task-loot" title="'+signText([k,n])+'">'+I(taskIcon(k))+'<b>'+fmt(n)+'</b></span>').join('');
+function calendarGrid(){
+  const current=signIndex(),claimed=taskDone(0,0);
+  const cells=signIn.map((reward,i)=>{
+    const day=i+1,big=day%7===0,today=i===Math.max(current,0),paid=i<current||today&&claimed;
+    const tag=big?(day===28?'終極大獎':'超大獎'):'';
+    const label='第 '+day+' 天 '+tag+' '+Object.entries(reward).map(signText).join('、');
+    const status=paid?'已領取':today?'可領取':'';
+    return B(today?'claim:0':'signInfo:'+i,
+      '<span class="sign-day">'+String(day).padStart(2,'0')+(big?'　'+tag:'')+'</span>'+
+      '<span class="sign-loot">'+taskLoot(reward)+'</span>'+(paid?I('check'):today?'<b class="sign-now">可領取</b>':''),
+      'sign-cell'+(big?' sign-big':'')+(day===28?' sign-final':'')+(today?' sign-today':'')+(paid?' sign-paid':''),
+      label+' '+status,today&&paid);
+  }).join('');
+  return (current<0?'<small>今日已簽到，明天從第 1 天開始</small>':'')+
+    '<div class="sign-grid">'+cells+'</div>'+signInventory();
+}
+function taskLine(t){
+  const {j,id,title,progress,goal,points,done,ready,command,bundle}=t;
+  const state=done?'done':ready?'ready':'open';
+  const progressText=fmt(Math.min(progress,goal))+' / '+fmt(goal);
+  const pointsBox=points?'<b class="task-points">+'+points+'<span> 活躍</span></b>':
+    '<div class="feat-loot" aria-label="'+Object.entries(bundle).map(signText).join('、')+'">'+taskLoot(bundle)+'</div>';
+  const detail=t.showList?B('featInfo:'+id,'<span></span>','feat-info','查看各階獎勵'):'';
+  const action=done||ready?btn('claim:'+j,done?'已領取':'領取',done?'':'green',done):
+    command?btn(command,'前往'):'';
+  return `<div class="row task-row" data-task="${j}" data-id="${id}" data-state="${state}">${pointsBox}
+    <div class="task-label"><b>${title}</b>
+      <div class="task-progress"><i style="width:${Math.min(100,progress*100/goal)}%"></i><span>${progressText}</span></div>
+    </div>${detail}${action}</div>`;
+}
 function tasks(){
   refresh();
   const title=['每日簽到','每日任務','每週任務','冒險成就'][tab];
-  const hint=tab===0?'每天午夜更新，累計 '+signIn.length+' 天後循環':'每項成就限領一次';
   const rank=t=>t.done?2:t.ready?0:1;
-  const order=t=>tab===1&&t.j===6?-1:t.j;
-  const rows=taskRows(tab).sort((a,b)=>rank(a)-rank(b)||order(a)-order(b));
-  const summary=taskMarks[tab]?taskTrack():`<div class="task-summary">${I(tab===3?'trophy':'calendar')}
-    <div><b>${tab===3?'成就獎勵':'今日簽到'}　已領 ${rows.filter(t=>t.done).length} / ${rows.length}</b>
-    <small>${rows.some(t=>t.ready&&!t.done)?'下方有獎勵可領取':rows.every(t=>t.done)?'已全部領取':'完成下方目標即可領取'}</small></div></div>`;
-  // 分頁掛在面板下緣。每日、每週的重置倒數在活躍寶箱下方。
-  dialog('task',title,`${summary}${taskMarks[tab]?'':'<div class="task-caption">'+I(tab===3?'trophy':'calendar')+hint+'</div>'}<div class="rows">${rows.map(t=>{
-      const {j,icon,title,progress,goal,g,value,points,done,ready}=t;
-      const command=done||ready?'claim:'+j:tab===2&&j===2?'smith':icon==='gear'?'equip':tab===1&&j===4?'hunt':tab===1&&j===5?'quickHunt':'map';
-      const state=done?'done':ready?'ready':'open';
-      const index=tab===0&&j===0?signIndex():null;
-      const reward=index===null?'':index<0?'<small>明天從第 1 天開始</small>':
-        Object.entries(signIn[index]).map(item=>'<small>'+signText(item)+'</small>').join('');
-      return `<div class="row task-row" data-task="${j}" data-state="${state}">${points?'<b class="task-points">+'+points+' 活躍</b>':I(icon)}
-        <div><b>${index!==null&&index>=0?'第 '+(index+1)+' 天簽到':title}</b>${reward||
-          '<small>'+Math.min(progress,goal)+' / '+goal+(value?'<span>'+I(gifts[g][0])+value+'</span>':'')+'</small>'}</div>
-        ${btn(command,done?'已領取':ready?'領取':'前往',ready&&!done?'green':'',done)}</div>`;
-    }).join('')}${tab===0?signInventory():''}</div>
-    <div class="tabs">${['簽到','每日','每週','成就'].map((t,i)=>B('tab:'+i,t+badge(canClaim(i)),tab===i?'active':'')).join('')}</div>`,{icon:'scroll',cls:'task-sheet task-center'});
+  const content=tab===0?calendarGrid():taskRows(tab).sort((a,b)=>rank(a)-rank(b)).map(taskLine).join('');
+  dialog('task',title,`${taskTrack()}<div class="rows" data-scroll>${content}</div>
+    <div class="tabs">${['簽到','每日','每週','成就'].map((t,i)=>B('tab:'+i,t+badge(canClaim(i)),tab===i?'active':'')).join('')}</div>`,
+    {icon:'scroll',cls:'task-sheet task-center task-tab-'+tab});
+  if(tab===0){
+    const scroller=overlay.querySelector('.rows'),target=scroller.querySelector('.sign-today');
+    scroller.scrollTop=target.offsetTop-scroller.clientHeight/2+target.clientHeight/2;
+  }
 }
-const prizeKinds={gold:['coin','金幣'],gems:['gem','寶石'],potions:['potion','復活藥水'],keys:['chest','寶箱鑰匙'],scrolls:['scroll','強化卷軸'],dewKeys:['dewKey','晨露鑰匙'],duskKeys:['duskKey','暮星鑰匙'],wishStones:['star','祈願石']};
+function taskPreview(title,body){
+  const sheet=overlay.querySelector('.task-center');
+  if(!sheet)return;
+  sheet.insertAdjacentHTML('beforeend','<div class="task-preview" role="dialog" aria-label="'+title+'">'+
+    '<section><b>'+title+'</b>'+body+'</section></div>');
+}
+function previewItems(title,reward){
+  taskPreview(title,Object.entries(reward).map(pair=>'<div>'+I(taskIcon(pair[0]))+signText(pair)+'</div>').join(''));
+}
+function featInfo(id){
+  const t=taskRows(3).find(r=>r.id===id);
+  if(tab!==3||!t?.showList)return;
+  taskPreview('成就獎勵',AcornTasks.details(t.chain).map(r=>
+    '<div class="'+(id===r.id?'current-feat':'')+'"><span>'+r.title+'</span><span>'+
+    (taskDone(3,r.id)?'已領取':Object.entries(AcornTasks.reward(r)).map(signText).join('、'))+'</span></div>').join(''));
+  overlay.querySelector('.current-feat')?.scrollIntoView({block:'nearest'});
+}
+const prizeKinds={gold:['coin','金幣'],gems:['gem','寶石'],potions:['potion','復活藥水'],keys:['crateKey','寶箱鑰匙'],scrolls:['scroll','強化卷軸'],dewKeys:['dewKey','晨露鑰匙'],duskKeys:['duskKey','暮星鑰匙'],wishStones:['star','祈願石']};
 const prizeKey=r=>Object.keys(prizeKinds).find(k=>Object.hasOwn(r,k));
 const prizeIcon=r=>prizeKinds[prizeKey(r)][0];
 const prizeText=r=>prizeKinds[prizeKey(r)][1]+' × '+r[prizeKey(r)];
 function taskPrize(icon,label,detail,source='tasks'){
   play('coin');rewardBack=source;
+  let behind;
+  if(source==='tasks'){
+    tasks();
+    behind=overlay.querySelector('.task-center');
+    behind.inert=true;behind.setAttribute('aria-hidden','true');
+    behind.classList.add('task-background');
+  }
   dialog('reward-common','恭喜獲得',`<div class="prize">${I(icon)}</div><p class="big">${label}</p>
     ${detail?'<p>'+detail+'</p>':''}${btn('collect','收下','green')}`,{close:'collect',cls:'prizes'});
   const sheet=overlay.querySelector('.sheet');
+  if(behind)overlay.prepend(behind);
   sheet.addEventListener('click',e=>{if(!e.target.closest('button'))sheet.querySelector('.btn').click()});
 }
-const activityIcon=reward=>prizeKey(reward)?prizeIcon(reward):'bag';
+const activityIcon=reward=>taskIcon(prizeKey(reward)||Object.keys(reward)[0]);
 // 一個箱子或一次簽到只寫一張收據，持有物品和可用資源必須同時入帳。
 function grantTaskBundle(reward,claimId,onClaim){
   const items=Object.entries(reward);
   const wallet=Object.fromEntries(items.filter(([key])=>!Object.hasOwn(signNames,key)));
   const held=items.filter(([key])=>Object.hasOwn(signNames,key));
   return platform.transact(wallet,{claimId,mutate:d=>{
-    for(const [key,n] of held){
-      const next=(d.signItems[key]??0)+n;
-      if(!Number.isSafeInteger(next))return false;
-      d.signItems[key]=next;
-    }
+    for(const [key,n] of held)if(!expansion.grantHeld(d,key,n))return false;
     onClaim?.(d);
   }});
 }
@@ -668,44 +716,42 @@ function claimSignIn(){
     d.signInCount++;
     d.claimed.push(taskId(0,0));
   });
-  if(ok)taskPrize('calendar','第 '+(index+1)+' 天簽到',Object.entries(reward).map(signText).join('<br>'));
+  if(ok)taskPrize(activityIcon(reward),'第 '+(index+1)+' 天簽到',Object.entries(reward).map(signText).join('<br>'));
   return ok;
 }
 function claimTask(kind,n){
   if(page!=='task'||!Number.isInteger(n))return;
-  if(data.day!==platform.clock.day()||data.week!==platform.clock.week()){
+  if(AcornTasks.expired(data,platform.clock.now())){
     refresh(true);tasks();notice('新的一天，任務已更新。');return;
   }
   if(kind==='stamp'){
     if(!taskMarks[tab])return;
     const mark=activity(tab).marks[n];
-    if(!mark?.ready||mark.done)return;
+    if(!mark||mark.done)return;
+    const label=(tab===1?'每日':'每週')+'活躍 '+mark.goal+' 點';
+    if(!mark.ready)return previewItems(label,mark.reward);
     if(grantTaskBundle(mark.reward,mark.claimId)){
-      const label=(tab===1?'每日':'每週')+'活躍 '+mark.goal+' 點';
-      const items=Object.entries(mark.reward);
-      if(items.some(([key])=>Object.hasOwn(signNames,key))){
-        taskPrize(activityIcon(mark.reward),label,items.map(signText).join('<br>')+'<br><small>未開放使用的物品可在簽到頁查看</small>');
-      }else taskPrize(activityIcon(mark.reward),items.map(signText).join('、'),label);
-      return;
+      taskPrize(activityIcon(mark.reward),label,Object.entries(mark.reward).map(signText).join('<br>'));return;
     }
-  }else if(tab===0&&n===0){
-    if(taskDone(0,0)||claimSignIn())return;
+  }else if(tab===0){
+    if(n!==0||taskDone(0,0)||claimSignIn())return;
   }else{
-    const t=taskRows(tab)[n];
+    const t=taskRows(tab).find(r=>r.j===n);
     if(!t?.ready||t.done)return;
-    const [icon,name,key]=gifts[t.g];
-    if(platform.transact(t.value?{[key]:t.value}:{},{claimId:taskReceipt(tab,n),mutate:d=>{
+    if(grantTaskBundle(t.bundle||{},taskReceipt(tab,n),d=>{
       d[group(tab)].push(taskId(tab,n));
       if(tab===1)offers.earn(d,t.points);
-    }})){
-      if(tab===1||tab===2){play('coin');tasks();notice('已領取活躍點數　'+activity(tab).points+' / '+activityCap);return}
-      taskPrize(icon,name+' × '+t.value,t.points?(tab===2?'每週':'每日')+'活躍 +'+t.points:'');return;
+    })){
+      if(tab===3){
+        taskPrize(activityIcon(t.bundle),t.title,Object.entries(t.bundle).map(signText).join('<br>'));return;
+      }
+      play('coin');tasks();notice((tab===2?'每週':'每日')+'活躍 +'+t.points);return;
     }
   }
   syncProgress();tasks();notice('領取未完成，請確認進度與儲存空間。');
 }
 const chapterItems={...prizeKinds,energy:['bolt','體力'],bow:['bow',ACORN_TABLES.equipment.slots[0].name],
-  signItem5000:['scroll',signNames.signItem5000],signItem147:['bag',signNames.signItem147]};
+  signItem5000:['scroll',signNames.signItem5000],signItem147:['promiseShovel',signNames.signItem147]};
 function trackLoot(items){
   return '<div class="trackLoot">'+Object.entries(items).map(([key,n])=>{
     const [icon,label]=chapterItems[key];
@@ -718,7 +764,7 @@ function claimChapter(key){
   if(!row?.ready||row.key!==key)return;
   const {bow,...reward}=row.items;
   if(!grantTaskBundle(reward,'chapter:'+row.id+'-'+row.goal,d=>{
-    if(bow)d.gearItems.push({id:d.gearNext++,slot:0,grade:0,source:'drop'});
+    if(bow){d.gearItems.push({id:d.gearNext++,slot:0,grade:0,source:'drop'});AcornTasks.event(d,'gear')}
     if(row.last)d.gifts.push(row.id);
     else d.redeemed[row.paidKey]=true;
   })){
@@ -834,6 +880,7 @@ function claimStar(n){
 }
 function records(){
   dialog('records','冒險紀錄',`<div class="lead">${camp.name()}　Lv. ${lv()}　·　擊敗 ${data.kills} 隻怪物</div>
+  <div class="recordPower">${I('shield')}戰力 <b>${fmt(power())}</b></div>
   <small>${xpText()}　·　最快時間與星數含舊版紀錄</small>
   <div class="rows" data-scroll tabindex="0" aria-label="各章最快通關"><div class="row table"><b>最快通關</b><b>普通</b><b>困難</b></div>
   ${maps.map((t,i)=>`<div class="row table"><b>${t}</b>${['N','H'].map(k=>{const id=(i+1)+k;return `<strong>${data.best[id]!=null?clock(data.best[id]):'—'}${data.stars[id]!=null?' ★'+data.stars[id]:''}</strong>`}).join('')}</div>`).join('')}</div>
@@ -1014,8 +1061,10 @@ function claimHunt(quick,times=1){
   const wasFull=data.energy>=energyCap();
   const ok=platform.transact({gold,accountXp:xp,energy:-cost},{mutate:d=>{
     d.huntCount+=times;
+    AcornTasks.event(d,'hunt',times);
     if(quick){
       d.quickCount+=times;
+      AcornTasks.event(d,'quick',times);
       if(wasFull)d.regen=now;
     }else{
       d.huntAt=n===huntRules.maxSteps?now:d.huntAt+quote.duration;
@@ -1212,7 +1261,8 @@ function bindWaveCounter(label,track,chapters){
   }
   return s=>{
     const wave=s.wave+'/'+s.waves;
-    const current=s.timed?clock(s.remaining):towerFloor?'第 '+(s.currentFloor??towerFloor)+' 層 · '+wave:wave;
+    const current=s.timed?clock(s.remaining):towerFloor?'第 '+(s.currentFloor??towerFloor)+' 層 · '+
+      (s.towerTime?clock(Math.ceil(s.towerRemaining)):wave):wave;
     if(label.textContent!==current){
       label.textContent=current;
       if(track){
@@ -1582,7 +1632,7 @@ function dead(){
 }
 const completedProgress=s=>s.timed?Math.min(s.elapsed,goals.time):s.win?s.waves:s.completed;
 // 各模式結束都記同一組戰況，獎勵欄位由各自的結算補上。
-const runEnd=(s,quit,extra)=>L.end({reason:quit?'quit':s.win?'win':'dead',win:s.win,seconds:s.seconds,elapsed:s.elapsed,wave:s.wave,waves:s.waves,
+const runEnd=(s,quit,extra)=>L.end({reason:quit?'quit':s.win?'win':s.timedOut?'timeout':'dead',win:s.win,seconds:s.seconds,elapsed:s.elapsed,wave:s.wave,waves:s.waves,
   completed:s.completed,level:s.level,hits:s.hits,taken:s.taken,revived:!!revived,kills:s.kills,bonusKills:s.bonusKills,coins:s.coins,
   damage:s.damage,by:Object.fromEntries(s.damageRows.map(r=>[r.id,r.value])),learned:s.learnedCards.map(c=>c.id),...extra});
 function finish(s,quit=false){
@@ -1607,7 +1657,7 @@ function finish(s,quit=false){
   let drops=[];
   let loot='';
   if(!training){
-    data.gold+=coins;data.dayKills+=s.kills;data.weekKills+=s.kills;data.kills+=s.kills;
+    data.gold+=coins;data.kills+=s.kills;AcornTasks.kills(data,s);
     data.accountXp+=xp;
     const completed=completedProgress(s);
     const current=Forest.maps[stage-1],timed=current.mode==='timed';
@@ -1721,6 +1771,15 @@ function results(){
 }
 function route(cmd,sourceSection){
   const [id,arg]=cmd.split(':'),n=Number(arg);
+  if(id==='levelGoal'&&page==='lobby-home')return levelGoal.open();
+  if(id==='claimLevelGoal'&&page==='level-goal')return levelGoal.claim();
+  if(id==='island'&&page==='lobby-home')return island.enter();
+  if(id==='isle'&&page==='island')return island.handle(cmd.slice(5));
+  if(id==='pvp'&&page==='activities')return pvp.enter();
+  if(id==='ca'&&page==='cross-arena')return pvp.handle(cmd.slice(3));
+  if(id==='tasks'&&page==='lobby-home')tab=1;
+  if(page==='task'&&id==='featInfo')return featInfo(n);
+  if(page==='task'&&id==='signInfo'&&tab===0&&signIn[n])return previewItems('第 '+(n+1)+' 天',signIn[n]);
   if(offers.handle(id,n))return;
   if(page==='talents'&&['taskBook','collection'].includes(id))growth.rememberTalents();
   if(id==='home'||id==='collection'||Object.hasOwn(hubLinks,id))origins.clear();
@@ -1751,6 +1810,7 @@ function route(cmd,sourceSection){
   if(Object.hasOwn(seals.commands,id))return seals.commands[id](n);
   if(Object.hasOwn(rankings,id))return rankings[id](n);
   if(Object.hasOwn(market.commands,id))return market.commands[id](n,sourceSection);
+  if(Object.hasOwn(runePacks.commands,id))return runePacks.commands[id](n);
   const pages={home,menu,settings,store,help,stats:records,tasks,chest,events,energy,start,pause,stars,starChest,
     hunt:()=>openHunt(false),quickHunt:()=>openHunt(true)};
   if(Object.hasOwn(pages,id))return pages[id]();
@@ -1812,7 +1872,8 @@ function route(cmd,sourceSection){
     case 'tab':if(Number.isInteger(n)&&n>=0&&n<=3){tab=n;tasks()}break;
     case 'claim':case 'stamp':claimTask(id,n);break;
     case 'collect':
-      if(['hunt','quickHunt','chest','starChest'].includes(rewardBack))route(rewardBack);
+      if(rewardBack==='tasks')tasks();
+      else if(['hunt','quickHunt','chest','starChest'].includes(rewardBack))route(rewardBack);
       else {home();if(rewardBack!=='home')route(rewardBack)}
       break;
     case 'gift':
@@ -1837,7 +1898,7 @@ function route(cmd,sourceSection){
     case 'dropRun':resumeRun(true);break;
     case 'reroll':arena.reroll();break;
     case 'resume':if(arena.resume())unmask();break;
-    case 'quit':dialog('quit-confirm','退出戰鬥？',`<p>本局將立即結束，無法再繼續。</p><small>${outing?'退出不計入洞窟紀錄，也沒有首勝獎勵。':towerFloor?'退出不計入試煉成績。':training?'自由練習不計獎勵與戰績。':hard?'主動退出困難挑戰不退體力，本局無收益，不更新最佳進度。':'不退還入場體力。保留已獲金幣和經驗，按進度結算掉落，無通關星。'}</small><div class="pair">${btn('back','取消')}${btn('exit','確定','red')}</div>`,{close:'back'});break;
+    case 'quit':dialog('quit-confirm','退出戰鬥？',`<p>本局將立即結束，無法再繼續。</p><small>${outing?'退出不退還洞窟入場券，不計入紀錄或發放首勝獎勵。':towerFloor?'退出不退還通天塔入場券，也不保存本局進度。':training?'自由練習不計獎勵與戰績。':hard?'主動退出困難挑戰不退體力，本局無收益，不更新最佳進度。':'不退還入場體力。保留已獲金幣和經驗，按進度結算掉落，無通關星。'}</small><div class="pair">${btn('back','取消')}${btn('exit','確定','red')}</div>`,{close:'back'});break;
     case 'retry':dialog('retry-confirm','再來一局？',`<p>本局將立即結束，重新挑戰${maps[stage-1]}。</p><small>本局依退出戰鬥規則結算。${hard?'困難模式會再次確認並扣除入場體力。':''}</small><div class="pair">${btn('back','取消')}${btn('restart','確定','green')}</div>`,{close:'back'});break;
     case 'restart':finish(arena.snapshot(),true);start();break;
     case 'back':pausePanel();break;
@@ -1858,9 +1919,9 @@ function route(cmd,sourceSection){
   }
 }
 const writes=new Set(['hero','rune','depart','start','climb','music','sfx','confirmShop','sideDraw','sidePay','keyBuy','claim','stamp','mile','drawTalent','openCrate','forge','revive','buyRevive','giveup','exit']);
-for(const id of [...offers.writes,'autoDig','quickMany'])writes.add(id);
+for(const id of [...offers.writes,'claimLevelGoal','autoDig','quickMany','ticketConfirm'])writes.add(id);
 for(const id of ['resumeRun','dropRun','relicBreak','relicTrade','againSeal'])writes.add(id);
-for(const id of ['buy','specialOffer','supplyBuy'])writes.add(id);
+for(const id of ['buy','specialOffer','supplyBuy','runeOffer','runeBuy','island','isle','pvp','ca'])writes.add(id);
 for(const id of ['againCrate','againSide','againSeal','againTalent'])writes.add(id);
 for(const id of ['confirmHard','starStart','starClaim','hunt','quickHunt','huntClaim','quickClaim'])writes.add(id);
 for(const id of ['gearOff','gearWear','gearConfirm','smithFuse','sealDraw','sealBuy','sealStar','forgeMax','wearHero','wearRune','upgradeHero','startRuins','payRuins','digRune'])writes.add(id);
@@ -1895,6 +1956,8 @@ function dispatch(b){
   }));
 }
 game.addEventListener('click',e=>{
+  const peek=overlay.querySelector('.task-preview');
+  if(peek){peek.remove();return}
   const b=e.target.closest('[data-action]');
   const finish=activeRolls.get(overlay.querySelector('.skillDeal[data-rolling]'));
   if(finish&&overlay.contains(e.target)){
@@ -1913,8 +1976,10 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     e.preventDefault();if(page===hudName())pause();
     else if(page==='lobby-home')menu();
+    else if(page==='island')overlay.querySelector('.isDismiss,.isMain:not([inert]) .isExit')?.click();
+    else if(page==='cross-arena')overlay.querySelector('.caBack')?.click();
     else{
-      const close=overlay.querySelector(page==='pause'?'button[data-action="resume"]':'.cross');
+      const close=overlay.querySelector(page==='pause'?'button[data-action="resume"]':'.sheet:not([inert]) .cross');
       if(close)close.click();else if(overlay.querySelector('.hubPage'))home();
     }
   }
@@ -1928,7 +1993,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('blur',pause);addEventListener('resize',fit);
 setInterval(()=>L.scope('timer',()=>{
   market.refresh(page);
+  runePacks.tick();
   offers.tick();
+  if(page==='daily'&&overlay.querySelector('[data-entry-day]')?.dataset.entryDay!==platform.clock.day())camp.commands.daily();
+  if((page==='tower'||page==='tower-buy')&&overlay.querySelector('[data-entry-day]')?.dataset.entryDay!==expansion.tickets().day)
+    expansion.commands.retower();
   if(page==='lobby-home'){
     if(syncProgress()||refresh())home();
     const button=lobby.querySelector('[data-action="hunt"]');
@@ -1937,8 +2006,8 @@ setInterval(()=>L.scope('timer',()=>{
     const quick=page==='quick-hunt';
     if(syncProgress()||platform.clock.day()>data.huntDay||(quick&&refresh()))openHunt(quick);
     else if(!quick)updateHunt();
-  }else if(page==='task'&&(data.day!==platform.clock.day()||data.week!==platform.clock.week()))tasks();
-  else if(page==='task')for(const el of overlay.querySelectorAll('time[data-reset]'))el.textContent=market.resetLeft(el.dataset.reset);
+  }else if(page==='task'&&AcornTasks.expired(data,platform.clock.now()))tasks();
+  else if(page==='task')for(const el of overlay.querySelectorAll('time[data-reset]'))el.textContent=AcornTasks.left(el.dataset.reset,platform.clock.now());
 }),1000);
 $('#leaves').innerHTML=Array.from({length:23},(_,i)=>`<i style="--x:${(i*47)%100}%;--d:-${i*4.725}s;--t:${8+i%8}s"></i>`).join('');
 // 開啟時各模組補上的欄位另記一筆，不算在第一次操作頭上。

@@ -1,0 +1,142 @@
+/* 海島探寶，和大廳共用 360 × 640 座標，長螢幕在區塊間留海面。 */
+.compact .medal.islandEntry>.icon{width:46px;height:44px;rotate:0deg;margin-top:-4px}
+.compact .islandEntry .caption{letter-spacing:0}
+#game[data-page=island] #lobby{visibility:hidden}
+.isVoyage{position:absolute;inset:calc(-1 * var(--extra)) 0;overflow:hidden;background:#1c9cc6;color:#301e18;isolation:isolate;--marine:#153550}
+.islandScene,.isMain,.isLayer{position:absolute;inset:0;width:100%;height:100%}
+.isMain{height:min(100%,830px);margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 0 4px}
+.isMain>*{flex:none}
+.isHead{display:flex;width:100%;height:56px;align-items:flex-start;justify-content:space-between;padding:5px 12px 0}
+.isCircle{height:34px;width:34px;border-radius:50%;background:linear-gradient(#fffce2,#ffcc7a);border:var(--line);box-shadow:inset 0 -3px #df9143,var(--rise);font:900 22px/1 var(--num);color:#52301c}
+.isCircle .icon{width:22px;height:22px}
+.isSign{position:relative;isolation:isolate;text-align:center;letter-spacing:3px;font-size:28px;line-height:35px;rotate:-2deg;color:var(--milk);-webkit-text-stroke:4px #47241a;paint-order:stroke fill;text-shadow:0 3px #3b241d,0 4px #ffab1e;margin-top:-6px}
+.isSign:before{content:"";position:absolute;inset:0 -30px 12px;z-index:-1;background:linear-gradient(#dd8539 0%,#b56028 46%,#893b1a 48%,#b6632f 52%,#9a421c);border:2px solid var(--ink);border-radius:8px 5px 9px 6px;box-shadow:inset 0 0 0 2px #ffbe53,0 3px #4f2619}
+.isSign:after{content:"";position:absolute;top:13px;left:-19px;width:7px;height:7px;background:#ffd650;box-shadow:146px 0 #ffd650,1px 2px #5a2d1e,147px 2px #5a2d1e;border-radius:50%}
+.isTime{display:block;position:relative;background:#163e50;border:1.5px solid var(--ink);padding:0 9px;border-radius:20px;line-height:17px;font-size:11px;letter-spacing:.3px;text-shadow:none;-webkit-text-stroke:0;color:#fff8c9;rotate:2deg}
+.isMeter{width:220px;height:44px;gap:6px;color:#fffbdd;font-size:13px;text-shadow:0 2px #193340;paint-order:stroke fill;-webkit-text-stroke:3px var(--marine)}
+.isTrack{flex:1;height:20px;border-radius:15px;overflow:hidden;position:relative;background:#164156;border:2px solid #1a2936;box-shadow:0 1px #bbfeff,inset 0 2px #0a293c}
+.isTrack i{background:linear-gradient(#fff890 0 14%,#a8ec46 20%,#5ab83b 85%);position:absolute;inset:0 auto 0 0;border-radius:16px}
+.isTrack strong{position:absolute;inset:0;line-height:16px;font-size:12px}
+.isNext{margin-left:-17px;position:relative;width:45px;font-size:11px;line-height:12px}
+.isNext .icon{width:39px;height:38px;margin:auto;rotate:5deg}
+.isNext b{display:block;position:relative;margin-top:-7px}
+.isStage,.isBoard{width:360px;height:390px}
+/* 以骰鈕為定位基準，長螢幕多出的海面留在進度條下。 */
+.isBoard{position:absolute;bottom:calc(119px + clamp(8px,var(--extra)*.25,20px));transform-origin:bottom center}
+.isBoard:before{content:"";position:absolute;inset:23px 27px;border-radius:50%;border:5px solid #f4d091;box-shadow:0 0 0 2px #84522f,inset 0 0 0 2px #84522f,0 4px 0 1px #76432799;background:radial-gradient(#7cf8f0,#36d2e993 52%,#1079ac55 78%)}
+.islandVista{width:258px;height:258px;position:absolute;top:66px;left:51px;filter:drop-shadow(0 4px 1px #05558e66)}
+.isTile,.isPawn{position:absolute;width:38px;height:36px}
+.isTile button{flex-direction:column;width:100%;height:100%;border-radius:50%;background:linear-gradient(#fffdea,#ffdf9e);border:1.6px solid #472e18;box-shadow:inset 0 2px #fff9cf,0 2px #d0873a,0 3.5px #623f2b,0 6px 0 #12588375}
+.isTile b,.isLink>span:not(.badge){color:#fffbe8;font-size:11px;line-height:12px;paint-order:stroke fill;-webkit-text-stroke:3px var(--ink);text-shadow:0 1px var(--ink);position:relative}
+.isTile .icon{width:24px;height:24px;margin-top:-3px;margin-bottom:-3px}
+.isTile.t-gems button{background:linear-gradient(#d3faff,#70d4ed)}
+.isTile.t-dice button{background:linear-gradient(#ccffb6,#79db86)}
+.isTile.t-supply button{background:linear-gradient(#ffea80,#ffa143)}
+.isSpecial button{background:linear-gradient(#fd9a7d,#de4243)}
+.isSpecial.t-score button{background:linear-gradient(#eaa8ff,#964bdd)}
+.isSpecial.t-fate button{background:linear-gradient(#b0ffef,#0faaa7)}
+.isSpecial .icon,.isTile.t-supply .icon{width:31px;height:31px;margin:0}
+.isTile.isHere button{background:#ffec56;box-shadow:0 0 0 2px #fffed0,inset 0 0 0 3px #ff8d1b,0 4px #b35a23,0 0 12px 4px #ffdc36}
+.isPawn{z-index:1;pointer-events:none}
+.isTile.isHere .icon{visibility:hidden}
+.isTile.isHere:not(:has(b)) .icon{visibility:visible;transform:scale(.75) translateY(9px)}
+.isPawn i{position:absolute;bottom:11px;left:2px;width:34px;height:34px;background:#ffcf59 url(art/fox.png) 46% 4%/187% auto no-repeat;border:2px solid #402514;border-radius:50%;box-shadow:0 0 0 1.5px #fff6b6,0 2px 1px #5d380e;rotate:-7deg}
+.isBoard:has(.isHere:is(.isSpecial,.t-supply)) .isPawn i{bottom:23px}
+.isDice,.isSteps{position:absolute;left:60px;width:240px;pointer-events:none;display:flex;justify-content:center;align-items:center}
+.isDice{bottom:89px;gap:4px;filter:drop-shadow(0 3px 1px #6b3b368c)}
+.isDice .icon{width:44px;height:44px;rotate:-13deg}
+.isDice .icon+.icon{rotate:10deg}
+.isRolling .icon{animation:isTumble .37s linear}
+.isRolling .icon+.icon{animation-direction:reverse}
+@keyframes isTumble{50%{translate:0 -39px;rotate:365deg;scale:1.25}100%{rotate:710deg}}
+.isSteps{bottom:59px;line-height:29px;font-size:20px;color:#fffede;-webkit-text-stroke:4px #261e1b;paint-order:stroke fill}
+.isLinks{position:absolute;inset:54px 0 auto;display:flex;flex-direction:column;align-items:flex-end;padding:0 6px;gap:7px;pointer-events:none}
+.isLink{position:absolute;pointer-events:auto;width:44px;height:46px;flex-direction:column;gap:0;color:#fffbe3;filter:drop-shadow(0 2px 0 #13354c70)}
+/* 深藍色小旗留在航線外，與沿線的圓形獎格區分。 */
+.isLink:before,.isLink:after{content:"";position:absolute;z-index:-1;inset:0 1px -5px;clip-path:polygon(0% 0%,100% 0%,100% 87%,50% 100%,0 87%);background:#1b2331;border-radius:7px}
+.isLink:after{inset:2px 3px -2px;background:linear-gradient(90deg,#286780 5%,#154261 6%,#204d6f 92%,#286780 94%);border-top:3px solid #ffca65;box-shadow:inset 0 2px #9f551a}
+.isLink>.icon{width:31px;height:31px;rotate:-5deg;margin-top:-2px;filter:drop-shadow(0 1px #0e2535)}
+.isLink>span:not(.badge){margin-top:-2px;font-size:13px;letter-spacing:1px;-webkit-text-stroke:2px #122334}
+.isLink[data-action$=":rank"]{left:6px;top:0}
+.isLink:not([data-action$=":rank"]){position:relative}
+@media (min-aspect-ratio:18/35){
+  .isBoard{transform:scale(.92)}
+  .isLinks{top:50px;gap:6px}
+  .isLink{width:40px;height:40px}
+  .isLink>.icon{width:27px;height:27px}
+  .isLink>span:not(.badge){font-size:12px}
+}
+.isFoot{text-align:center;position:relative;height:115px;width:100%;pointer-events:none;isolation:isolate}
+.isFoot button{pointer-events:auto}
+.isGo,.isMult{border:2.5px solid #2b1b16;box-shadow:inset 0 3px 0 #fffbcb,inset 0 -4px 0 #ed8a20,0 3px #a05022,0 5px var(--ink),0 7px 5px #081d343d;background:linear-gradient(#ffef8a,#ffb22b);border-radius:30px}
+.isFoot:before{content:"";position:absolute;left:50%;translate:-50%;top:21px;width:119px;height:80px;border-radius:50%;background:#a55225;border:3px solid #472415;box-shadow:inset 0 0 0 4px #ffe191,inset 0 0 0 7px #e29c36,0 6px #994524,0 8px #402619,0 10px 8px #143e5766}
+.isRoll,.isMult,.isSkip,.isDiceCount,.isForced{position:absolute}
+.isRoll{left:129px;top:0;width:102px;height:82px;flex-direction:column;border-radius:50%;border:2.5px solid #502313;background:radial-gradient(ellipse at 45% 16%,#ffb698,#ff684c 52%,#e93f2b 76%,#ba2d22 99%);box-shadow:inset 0 4px #ffdec2,inset 0 -6px 2px #cd3221,0 8px #91291b,0 10px #4a251a,0 12px 4px #74331788;touch-action:none;-webkit-touch-callout:none;transition:translate .12s,box-shadow .12s}
+.isRoll>.icon{width:46px;height:46px;rotate:-12deg;filter:drop-shadow(0 2px #7b251c66);margin-top:-5px}
+.isRoll span{font-size:14px;color:#fff8d6;-webkit-text-stroke:3px #6d1f19;paint-order:stroke fill;text-shadow:0 2px #761e16;line-height:17px;margin-top:-1px}
+.isRoll.isOn{background:radial-gradient(ellipse at 45% 14%,#c4ff74,#66dc4e 46%,#169557 85%);box-shadow:inset 0 4px #fcffc6,inset 0 -6px #188548,0 8px #0d6948,0 10px #263728,0 0 16px 4px #fff397}
+.isRoll.isOn span{font-size:16px;-webkit-text-stroke-color:#12513c;text-shadow:0 2px #12513c}
+.isRoll.isOn>.icon{animation:isNudge 1s ease-in-out infinite alternate}
+@keyframes isNudge{from{rotate:-12deg}to{rotate:10deg;translate:0 -2px}}
+@media(prefers-reduced-motion:reduce){.isRoll.isOn>.icon{animation:none}}
+.isRoll:not(:disabled):active{translate:0 5px;scale:.98}
+.isDiceCount{left:50%;translate:-50%;top:88px;display:flex;gap:4px;align-items:center;justify-content:center;background:#512811;border:2px solid #ffcb72;color:#fff5d2;min-width:68px;padding:0 9px 0 4px;height:24px;box-shadow:0 2px #49261d;border-radius:20px;font:900 15px/1 var(--num)}
+.isDiceCount .icon{width:23px;height:23px;rotate:-12deg}
+.isMult{left:247px;top:35px;width:48px;height:45px;border-radius:50%;background:linear-gradient(#89ed91,#25a065);box-shadow:inset 0 3px #e4ffd3,inset 0 -4px #1a8658,0 3px #145443,0 5px #282014;color:white;line-height:1;font:900 19px var(--num);-webkit-text-stroke:2.6px #17513a;paint-order:stroke fill}
+.isSkip{left:13px;bottom:9px;height:38px;gap:5px;font-size:12px;color:#fff9df;text-shadow:0 1px #1a2e39;-webkit-text-stroke:2.7px #152f43;paint-order:stroke fill}
+.isSkip i{display:inline-grid;place-items:center;border:1.5px solid #341d19;width:17px;height:17px;background:var(--milk);border-radius:4px;color:#146355;font-style:normal;-webkit-text-stroke:0;text-shadow:none}
+.isSkip.isLocked{opacity:.72}
+.isForced{right:8px;bottom:4px;color:#fff3d2;background:#482611;border-radius:9px;padding:4px}
+.isLayer{background:#10182c9c;display:grid;place-items:center;z-index:2}
+.isBox{width:334px;padding:29px 8px 7px;border:3px solid #321e18;border-radius:23px;background:linear-gradient(90deg,#f7d795,#fff3cd 7% 93%,#f7d795);box-shadow:inset 0 0 0 3px #ffe6a8,inset 0 0 0 5px #b56a31,0 5px #382219,0 12px 18px #130f1544;position:relative;text-align:center}
+.isBox h2{position:absolute;top:-22px;left:50%;margin:0;transform:translateX(-50%) rotate(-2deg);min-width:163px;padding:5px 17px 7px;white-space:nowrap;font-size:21px;border:var(--line);color:#fff6d1;text-shadow:0 2px #862d1d;box-shadow:inset 0 0 0 2px #ffc366,var(--rise);border-radius:15px;background:linear-gradient(#f67137,#b83020)}
+.isDismiss{position:absolute;top:-11px;right:6px}
+.isDismiss[data-action*="page:"] .icon,.isDismiss[data-action$="exit"] .icon{rotate:180deg}
+.isInner{padding:3px 5px 6px;max-height:min(520px,calc(100dvh / var(--s) - 108px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ac6c35 transparent}
+.isLoot,.isLoot>span,.isToast{display:inline-flex;align-items:center;justify-content:center}
+.isLoot{gap:6px;flex-wrap:wrap}
+.isLoot>span{gap:2px}
+.isLoot .icon{width:22px;height:22px}
+.isToast{position:absolute;bottom:calc(101px + var(--extra));left:50%;translate:-50% 0;min-height:36px;max-width:331px;padding:6px 15px;background:#152432f5;box-shadow:0 2px #18334b61;border:2px solid #ffd374;border-radius:25px;font-size:14px;white-space:nowrap;gap:6px;color:#fff7da;pointer-events:none;opacity:0;z-index:3}
+.isTest{display:grid;gap:12px;grid-template-columns:1fr 1fr;padding:7px}
+.isGo{font-size:17px;padding:9px 16px 11px;min-width:140px}
+.isTest button{font-size:14px;padding:10px 4px;min-width:0}
+.isMain:not([inert])~.isToast{top:calc(395px + var(--extra));bottom:auto}
+.isSpin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse,#153d5466,#07112acc);gap:10px}
+.isSpinBlank{position:absolute;inset:0;width:100%;height:100%}
+.isSpin .isDismiss{top:16px;left:14px;right:auto}
+.isMachine,.isPayout{position:relative;pointer-events:none}
+.isMachine{width:340px;height:378px;display:flex;align-items:center;flex-direction:column;justify-content:flex-end;gap:20px;--trim:#8d4425;--rim:#ffca51;--dial1:#ffecae;--dial2:#97dd9d}
+.isSpin-fate .isMachine{--trim:#195266;--rim:#8af4df;--dial1:#c5f1fd;--dial2:#7acee1}
+.isMachine h2{color:#ffefc8;letter-spacing:1px;background:linear-gradient(#ac5832,#813616);border-radius:12px;border:var(--line);margin:0 0 9px;line-height:42px;width:198px;text-align:center;box-shadow:inset 0 0 0 2px var(--rim),var(--rise);text-shadow:0 2px #471a10;font-size:23px;rotate:-2deg}
+.isSpin-fate .isMachine h2{background:linear-gradient(#2c8a8a,#18485a)}
+.isPayout{height:55px;display:flex;align-items:center;justify-content:center;width:236px;margin-top:6px;color:#fff4c2;font:900 23px var(--num)}
+.isPayout:not(:empty){background:linear-gradient(90deg,transparent,#a94817 18%,#cb6121 50%,#a94817 82%,transparent);border-block:2px solid transparent;border-image:linear-gradient(90deg,transparent,#ffee8e,#f2ad53,transparent) 1;text-shadow:0 2px #602419}
+.isPayout .icon{height:38px;width:38px;margin-right:5px}
+.isSpinActions{height:61px;display:flex;align-items:center;position:relative}
+.isSpin .isGo,.isSpin .isStop{width:178px;font-size:21px;padding:9px 16px 11px}
+.isSpin .isStop{background:linear-gradient(#fff3c1,#ffc35f);border-radius:28px;border:var(--line);box-shadow:var(--rise)}
+.isSpin .isGo:disabled{pointer-events:none}
+.isWheel{position:relative;width:302px;height:302px;border:3px solid var(--ink);border-radius:50%;background:repeating-conic-gradient(var(--trim) 0 11.25deg,#523320 11.25deg 12deg);box-shadow:inset 0 0 0 4px var(--rim),0 4px 0 var(--trim),0 7px var(--ink),0 13px 30px #0007}
+.isWheel:after{content:"";position:absolute;inset:0;margin:auto;width:54px;height:54px;border:3px solid #452314;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff9ab,#ffad19 65%);box-shadow:inset 0 0 0 4px #ffdb63,inset 0 0 0 6px #b55b13,0 3px #773e17}
+.isWheel i,.isWheel i:before{position:absolute;background:#371f17;clip-path:polygon(50% 0,94% 21%,97% 44%,50% 100%,3% 44%,6% 21%)}
+.isWheel i{top:-19px;width:40px;height:49px;left:calc(50% - 20px)}
+.isWheel i:before{content:"";inset:3px 4px 6px;background:radial-gradient(circle at 50% 34%,#fff78b 12%,#fcaa16 17%,#9f2a1a 19%,#ef4823 24%,#a71d27)}
+.isDisc{position:absolute;inset:12px;border:3px solid #492c21;border-radius:50%;overflow:hidden;background:repeating-conic-gradient(from -22.5deg,#613d2a 0 1deg,var(--dial1) 1deg 45deg,#613d2a 45deg 46deg,var(--dial2) 46deg 90deg);box-shadow:inset 0 0 0 3px #ffeba599}
+.isDisc>span{position:absolute;inset:0;display:flex;flex-direction:column;gap:5px;align-items:center;padding-top:15px;font-size:16px;color:#ffffd8;-webkit-text-stroke:3px #312123;paint-order:stroke fill}
+.isDisc .icon{width:43px;height:43px}
+.isSpin-score .isMachine{height:328px;justify-content:flex-start;padding-top:22px;--trim:#e89620;--rim:#fff2a1;--dial1:#7147b5;--dial2:#543399}
+.isSpin-score .isWheel{width:238px;height:238px}
+.isSpin-score .isDisc>span{font:900 26px var(--num);padding-top:18px;-webkit-text-stroke:3px #36214a;text-shadow:0 3px #361745}
+.isDisc b[data-factor="2"]{color:#aeff90}
+.isDisc b[data-factor="3"]{color:#97eaff}
+.isDisc b[data-factor="5"]{color:#ffda3d}
+.isReel{position:absolute;top:145px;left:44px;width:252px;padding:9px 22px;background:linear-gradient(#ff9758,#cd3c2e 28%,#a62c1f 74%,#85251b);border:3px solid #371e1e;border-radius:32px;box-shadow:inset 0 0 0 3px #ffaf37,0 7px #6e311c,0 9px #331909,0 13px 12px #0006}
+.isReel:before,.isReel:after{content:"";position:absolute;z-index:1;top:calc(50% - 13px);width:23px;height:26px;background:#ffdb42;clip-path:polygon(0 0,100% 50%,0 100%)}
+.isReel:before{left:9px}
+.isReel:after{right:9px;rotate:180deg}
+.isWindow{position:relative;overflow:hidden;height:132px;border:3px solid #4b2318;background:#fff6d1;border-radius:15px;box-shadow:0 0 0 3px #ffbd38}
+.isWindow:after{content:"";position:absolute;inset:0;background:linear-gradient(#2a1924b8,#411b4344 31%,#ffb024 32% 33%,transparent 34% 66%,#ffb024 67% 68%,#411b4344 69%,#2a1924b8);box-shadow:inset 0 0 18px #5e162b89}
+.isReelStrip{margin-top:-3px}
+.isReelStrip>div{display:flex;justify-content:center;align-items:center;gap:6px;height:44px;font:900 24px var(--num);color:#533020}
+.isReelStrip .icon{width:38px;height:38px}

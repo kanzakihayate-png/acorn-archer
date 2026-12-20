@@ -17,6 +17,22 @@
   const art={};
 
   // 大廳、導覽與獎勵。
+  // 冬青的小斗篷、白色耳毛與紅果，不依賴圖片載入或 SVG id。
+  art.holly=
+    path('M9 61Q11 46 28 42L48 42Q56 48 59 61Z',pine,2.6)+
+    path('M22 48L28 61L37 55L45 61L49 47Z',mint,2)+
+    path('M14 30Q5 21 6 5Q17 4 27 17L39 16Q49 4 58 4Q60 19 52 29Z',pine,2.6)+
+    path('M12 12Q12 19 18 26L24 20ZM52 11Q53 17 47 26L42 19Z','#ffa796',1.6)+
+    path('M11 32Q13 20 25 17L21 12L32 15L30 10Q41 12 45 19Q52 22 54 31L60 30L56 36L61 38Q54 50 34 51Q13 50 4 39L10 36L5 31Z','#b8e6d8',2.6)+
+    paint('M11 37Q18 27 28 34L34 38L42 33Q51 28 56 39Q49 48 34 49Q18 48 11 37Z',hi)+
+    paint('M26 20Q35 16 43 21L37 21L39 25L31 22L28 25Z',hi)+
+    oval(24,32,3.3,5.6,ink,0)+oval(44,31,3.3,5.6,ink,0)+
+    dot(23,30,1.3,hi)+dot(43,29,1.3,hi)+oval(18,39,3.7,1.8,'#ffaf89',0)+oval(49,38,3.7,1.8,'#ffaf89',0)+
+    path('M31 37Q34 35 37 37Q34 41 31 37Z',ink,1.4)+line('M29 40Q31 44 34 40Q37 44 40 40',ink,1.7)+
+    path('M16 47Q34 54 51 46L49 52Q33 60 17 53Z',red,2)+
+    path('M33 49L39 54L34 61L28 55Z',gold,1.9)+dot(33,53.5,1.4,hi)+
+    path('M15 24L6 24L8 21L2 17L9 16L8 13Q17 14 17 20Q16 13 24 9L23 14L28 15L23 19L25 21Z','#4ab679',1.9)+
+    oval(13,23,3.7,3.6,red,1.7)+oval(19,21,3.6,3.6,red,1.7)+dot(12,22,1,hi)+dot(18,20,1,hi);
   art.store=rot(-4,
     path('M8 25H55V55Q54 58 50 58H11Q8 58 8 55Z',tan,3.3)+
     paint('M10 27H53V37L49 35Q43 39 38 35Q32 40 26 35Q20 39 15 35L10 36Z',wood)+
@@ -136,6 +152,14 @@
   art.bolt=path('M28 5L55 3L39 25L55 23L14 61L23 36L7 39Z',gold,3.7)+
     paint('M51 5L35 28L51 26L19 55L34 32L25 34Z',orange)+
     line('M15 32L31 10L41 9',hi,3)+line('M8 12L14 18M56 42L50 43',ink,3);
+  // 競技場積分。縮到 16px 仍可認出紫色琺瑯面與向上的金箭鏃。
+  art.arenaPoint=path('M32 3L56 14L60 36L49 53L32 61L15 53L4 36L8 14Z',gold,4)+
+    paint('M6 35L32 45L58 35L48 52L32 59L16 52Z',orange)+
+    line('M11 25L13 17L32 8L44 13',hi,3.5)+
+    path('M32 12L49 20L52 35L44 47L32 52L20 47L12 35L15 20Z','#8a35bd',2.5,'#572336')+
+    paint('M13 34L31 27L51 34L43 46L32 51L21 46Z','#50228f')+
+    path('M32 16L47 41L32 35L17 41Z',sun,2,'#602040')+
+    paint('M32 17L46 39L32 34Z',gold)+line('M24 32L31 21',hi,3);
   art.star=rot(-7,
     path('M29 6Q32 1 35 6L42 21L58 23Q63 24 59 28L47 39L50 55Q51 60 45 57L32 50L17 58Q12 60 13 55L16 39L4 27Q1 23 7 23L23 21Z',gold,3.6)+
     paint('M33 8L40 23L57 25L44 29L43 38L48 56L32 47L16 56L25 39L30 37Z',orange)+
@@ -154,6 +178,13 @@
     paint('M44 25L58 25L33 53Z','#205996')+
     line('M5 24H59M16 10L21 24L32 54L44 24L47 10M21 24L32 10L44 24',ink,2)+
     line('M11 20L15 15M26 28L30 39',hi,2.8)+gleam(48,13,8));
+  art.enchantStone=rot(-11,
+    path('M9 44 13 19 26 6 46 10 56 28 49 51 28 58Z','#6b447d',3.8)+
+    path('M13 19 26 6 46 10 51 28 44 45 25 50 9 44Z','#ba83de',2.5)+
+    paint('M14 19 26 8 43 11 33 16 19 37 12 41Z','#f5cefa')+
+    path('M31 14 43 27 31 43 20 28Z','#46305e',2.4)+
+    path('M31 19 38 28 31 37 25 28Z','#79ffe4',1.8)+
+    line('M31 20V35',hi,2.6)+gleam(47,12,10)+gleam(12,40,6));
   art.aurora=rot(10,
     path('M32 3L51 18L54 39L32 60L10 39L13 18Z','#af87fb',3.6)+
     paint('M14 19L32 6L24 23L12 38Z','#a5fdf3')+paint('M32 6L49 19L39 23Z','#ffefff')+
@@ -331,6 +362,17 @@
     path('M9 12H58V25Q49 30 58 36V44H9V36Q17 30 9 25Z',sun,3)+
     line('M45 15V19M45 25V29M45 35V40',brown,2.7)+
     mini(28,28,13,red,2.6)+'<g transform="translate(31 33) scale(.48)">'+art.gem+'</g>'+gleam(11,13,6));
+  // 券面左側以金幣及城塔區分，即使縮小或無法辨色也能認出用途。
+  const entryPass=(face,edge,shine,mark)=>rot(-15,
+    path('M8 14H56Q60 14 60 18V26Q51 32 60 38V46Q60 50 56 50H8Q4 50 4 46V38Q13 32 4 26V18Q4 14 8 14Z',edge,3.5)+
+    paint('M8 16H56Q58 16 58 19V25Q49 32 58 39V43Q58 46 55 46H9Q6 46 6 43V39Q15 32 6 25V19Q6 16 8 16Z',face)+
+    line('M10 19H38M46 19H54',shine,3)+line('M42 17V21M42 27V31M42 37V41M42 46V48',ink,2.6)+
+    line('M48 25H51M48 39H51',edge,2.5)+mark);
+  art.caveTicket=entryPass(gold,'#cd5b15','#fff5b5',
+    oval(26,32,11,11,'#fff193',2.7,brown)+mini(26,32,7,orange,1.4)+line('M18 28L22 24',hi,2));
+  art.towerTicket=entryPass('#5da4ff','#3d36ab','#c7f6ff',
+    path('M16 22H21V26H24V22H29V26H32V22H37V30L34 32L36 42H17L19 32L16 30Z','#e2fbff',2.5,'#25265c')+
+    paint('M24 42V37A3 3 0 0 1 30 37V42Z','#27275e'));
   art.skyTower=
     path('M14 57L22 15H42L50 57Z','#ffe2a3',3.2)+
     paint('M34 17H41L48 55H32Z','#da8852')+
@@ -475,13 +517,16 @@
 
   // 天賦的主輪廓表示效果，小圖案區分同效果的不同卡。
   const insetArt=(body,x,y,s)=>'<g transform="translate('+x+' '+y+') scale('+s+') translate(-32 -32)">'+body+'</g>';
-  art.shovel=rot(38,
-    path('M28 14H36V46H28Z',tan)+paint('M32 21H35V39H32Z',wood)+
-    path('M21 5Q32 2 43 5L41 14L35 20H29L23 14Z',gold)+
-    path('M27 9H37L34 14H30Z',pine,2)+
-    path('M16 37L48 37V45Q47 54 32 61Q17 54 16 45Z',runeSteel)+
-    paint('M32 58Q45 51 46 43V40H36Z',runeSlate)+line('M21 42Q20 47 26 50',hi,3)+
-    path('M27 34H37L36 42L32 46L28 42Z',gold,2.5));
+  const digTool=promised=>rot(38,
+    path('M27 14H37V46H27Z',promised?'#268cff':'#673489')+line('M30 22V35',promised?'#82f6ff':'#dfaaff',2.6)+
+    (promised?path('M32 13L13 4L16 16L26 22H38L48 16L51 4Z','#39cfff')+line('M17 9L26 14M47 9L38 14',hi,2.5)+
+      path('M32 2L41 12L32 23L23 12Z',gold,2.5)+paint('M32 7L37 12L32 18L27 12Z','#0b66d9'):
+      path('M21 5Q32 2 43 5L41 14L35 20H29L23 14Z',gold)+path('M27 9H37L34 14H30Z','#502869',2))+
+    path('M15 36H49V45Q47 54 32 61Q17 54 15 45Z',gold)+
+    paint('M32 58Q45 51 46 43V39H36Z',orange)+line('M20 41Q20 47 26 50',hi,3)+
+    path('M26 32H38L37 41L32 46L27 41Z',promised?'#6be6ff':'#a571dd',2.5));
+  art.shovel=digTool(false);
+  art.promiseShovel=digTool(true);
   art.goldCart=oval(32,56,30,5,'#20131aa6',0)+
     path('M5 23L13 15L20 16L32 8L40 12L47 10L58 24Z',gold)+
     insetArt(art.coin,17,18,.34)+insetArt(art.coin,33,14,.4)+insetArt(art.coin,49,19,.33)+

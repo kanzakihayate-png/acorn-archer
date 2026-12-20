@@ -99,6 +99,7 @@ const supplies=[
   ['gold','金幣','coin',10000,100000],['gems','寶石','gem',1000,10000],['energy','體力','bolt',energy.cap,energy.cap],
   ['keys','寶箱鑰匙','crateKey',10,100],['dewKeys','晨露鑰匙','dewKey',10,100],['duskKeys','暮星鑰匙','duskKey',10,100],
   ['wishStones','祈願石','star',10,100],['signItem125','遺跡鏟','shovel',5,50],['scrolls','強化卷軸','scroll',100,1000],
+  ['signItem147','應許遺跡鏟','promiseShovel',5,50],
   ['potions','復活藥水','potion',10,30],['aurora','極光晶','aurora',1000,10000]
 ];
 const itemNames=new Map([...supplies.map(([key,name])=>[key,name]),...Object.entries(L.host.signNames)]);
@@ -221,7 +222,9 @@ function tools(){
     .map(k=>'<option value="'+k+'"'+(k===(chosen||'gold')?' selected':'')+'>'+k+'（'+data[k]+'）</option>').join('');
   const status=message?(message.startsWith('已完成')?'qaDone':'qaWarn'):'qaEmpty';
   const feedback='<p class="qaFeedback '+status+'" role="status">'+esc(message||(L.host.busy()?'戰鬥中暫停帳號修改':'快捷操作會寫入目前存檔，並返回大廳。'))+'</p>';
-  return feedback+(L.host.busy()?'':quickPanel(data))+bench()+'<h4>改存檔數值</h4><div class="qaRow"><select data-field aria-label="欄位">'+options+'</select>'+
+  const voyage=L.host.page()==='island'?'<div class="qaRow"><button data-do="island">海島探寶 · 資源與指定轉盤</button></div>':
+    '<div class="qaRow"><button data-do="arenaTickets">競技場門票 +10</button><button data-do="arenaTokens">兌換券 +60,000</button></div>';
+  return voyage+feedback+(L.host.busy()?'':quickPanel(data))+bench()+'<h4>改存檔數值</h4><div class="qaRow"><select data-field aria-label="欄位">'+options+'</select>'+
     '<input type="number" data-amount step="1" value="'+esc(amount)+'" aria-label="數量"><button data-do="add">加上</button><button data-do="set">設為</button></div>'+
     '<p class="qaEmpty">列出存檔最上層的整數欄位，括號內是目前的值。結果不會低於 0。改完回到大廳，並以來源 qa 記進帳本。戰鬥中不能改。</p>'+
     '<h4>存檔</h4><div class="qaRow"><button data-do="saveOut">下載存檔</button><button data-do="saveIn">匯入存檔</button><button data-do="reset">重置存檔</button></div>'+
@@ -253,6 +256,7 @@ function edit(label,mutate){
   return ok;
 }
 function act(what){
+  if(what==='island'){toggle();document.querySelector('.isMain:not([inert]) .isQA')?.click();return}
   const field=root.querySelector('[data-field]').value,n=Math.trunc(Number(root.querySelector('[data-amount]').value));
   message='';
   if(what==='add'||what==='set'){
@@ -261,6 +265,11 @@ function act(what){
       draft[field]=Math.max(0,what==='add'?draft[field]+n:n);
       // 體力從現在起算回復，否則會被舊的起算時間立刻補回來。
       if(field==='energy')draft.regen=Date.now();
+    });
+  }else if(what==='arenaTickets'||what==='arenaTokens'){
+    const ticket=what==='arenaTickets',k=ticket?'signItem116':'signItem139';
+    edit(ticket?'競技場門票 +10':'競技場兌換券 +60,000',d=>{
+      d.signItems??={};d.signItems[k]=(d.signItems[k]||0)+(ticket?10:60000);
     });
   }else if(what==='saveOut')backup();
   else if(what==='seed'){

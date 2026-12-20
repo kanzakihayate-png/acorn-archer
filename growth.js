@@ -70,7 +70,9 @@
     const {base,step,bonusPct}=qualityStats[grade];
     return {base:base[stat],step:step[stat],bonusPct,amount:base[stat]+rank*step[stat]};
   }
-  function progress(data){
+  // 研究文件 handoff/20261220-power 第二輪。攻血白值與戰鬥面板共用，
+  // 戰力在百分比、英雄加成和面板取整前分流。
+  function baseAttributes(data){
     const d=read(data),gear={atk:0,hp:0},quality={atk:0,hp:0},pct={atk:0,hp:0};
     equipment.slots.forEach(({stat},i)=>{
       // 舊檔及試算資料未記錄穿戴編號，只有明確卸下的部位不計入。
@@ -88,6 +90,10 @@
     // 同屬性的品質百分點先相加，對固定值總和取整一次；英雄及符文由出戰配置另計。
     const sum=stat=>total(Object.values(parts).map(part=>part[stat]));
     const fixedAtk=sum('atk'),fixedHp=sum('hp');
+    return {parts,fixedAtk,fixedHp,pct,combat,goldPct,relic,grades:d.quality};
+  }
+  function progress(data){
+    const {parts,fixedAtk,fixedHp,pct,combat,goldPct,relic}=baseAttributes(data);
     const qualityBonus={atk:Math.round(fixedAtk*pct.atk/100),hp:Math.round(fixedHp*pct.hp/100)};
     pct.atk+=relic.atkPct;pct.hp+=relic.hpPct;
     const attack=Math.round(fixedAtk*(100+pct.atk)/100),health=Math.round(fixedHp*(100+pct.hp)/100);
@@ -95,6 +101,34 @@
     return {...parts,pct,qualityBonus,relicBonus,total:{atk:attack,hp:health,goldBonus:goldPct/100,...combat}};
   }
   const stats=d=>progress(d).total;
+  // 與 check-numeric-source.py 的 Equip_Equip 品質對應一致。星耀是 30，精良 20
+  // 尚無單獨實測，暫按未跨過稀有門檻處理。未驗證的高階不沿用品質索引計分。
+  const qualityIds=Object.freeze([10,20,30]);
+  function powerTier(quality){
+    switch(quality){
+      case 0:case 10:case 20:return 0;
+      case 30:return 1;
+      case 40:case 41:case 42:return 2;
+      default:throw new RangeError('未對應戰力的裝備品質 '+quality);
+    }
+  }
+  function powerScore(atk,hp,n,k=equipment.power.k){
+    const {attackWeight,d,fixed}=equipment.power;
+    // k 和 d 為萬分比，先做整數乘法，整筆只捨去一次小數。
+    return Math.floor((attackWeight*atk+hp)*(k+d*n)/10000)+fixed;
+  }
+  function playerPower(data,{runes=[],frame}={}){
+    const {fixedAtk,fixedHp,grades}=baseAttributes(data);
+    let atk=fixedAtk+(frame?.atk??0),hp=fixedHp+(frame?.hp??0),n=0;
+    for(const r of runes){
+      atk+=r.atk??0;
+      hp+=r.hp??0;
+    }
+    grades.forEach((grade,i)=>{
+      if(data?.gearWorn?.[i]!==0)n+=powerTier(qualityIds[grade]);
+    });
+    return powerScore(atk,hp,n);
+  }
   function drawInfo(data,level){
     const {talent}=read(data);
     const count=total(talent),complete=count>=drawCosts.length;
@@ -140,8 +174,8 @@
     if(equip)wear(draft,item);
     return item;
   }
-  window.GrowthMath={stats,progress,pieceStats,maxed,drawInfo,rollTalent,rareChance,validGear,cardValue,sideState,receiveGear:receive,wearGear:wear,
-    forgeCosts,drawCosts,drawLevels,cardCaps:deck.map(c=>c.cap),cardLevels:deck.map(c=>c.level)};
+  window.GrowthMath={stats,progress,pieceStats,powerScore,powerTier,playerPower,maxed,drawInfo,rollTalent,rareChance,validGear,cardValue,sideState,receiveGear:receive,wearGear:wear,
+    qualityIds,forgeCosts,drawCosts,drawLevels,cardCaps:deck.map(c=>c.cap),cardLevels:deck.map(c=>c.level)};
 
   // 補購後只更新餘額並重畫上一批結果，不重播也不再派獎。
   window.createDrawPage=({dialog,I,btn,fmt})=>({id,kind,title,source,rewards,detail,choices,close,back},animate=true)=>{
@@ -190,8 +224,8 @@
     last.addEventListener('cancel',finish);
   };
 
-  window.createGrowth=({loadout=v=>v,loadoutSources=()=>({runes:[]}),activeRelics=()=>({}),data,save,I,B,btn,badge=()=>'',smithReady,bookTabs=()=>'',dialog,notice,play,home,lv,fmt,money,
-    isShop=()=>false,shopTab,pageId,shopDay=()=>new Date().toLocaleDateString('sv-SE'),shopWeek,shopClaim,shopTransact,
+  window.createGrowth=({loadout=v=>v,loadoutSources=()=>({runes:[]}),powerChange,activeRelics=()=>({}),data,save,I,B,btn,badge=()=>'',smithReady,bookTabs=()=>'',dialog,notice,play,home,lv,fmt,money,
+    isShop=()=>false,shopTab,pageId,shopDay=()=>new Date().toLocaleDateString('sv-SE'),shopWeek,shopClaim,shopTransact,taskEvent,
     commitChange=mutate=>{if(mutate(data)===false)return false;save();return true}})=>{
     Object.assign(data,read(data));
     initGear(data);
@@ -227,6 +261,7 @@
         const rolled=roll<odds?2:1;
         const grade=guaranteed?Math.max(best[i]+1,rolled):rolled,better=grade>best[i];
         receive(data,i,grade,'drop',better);
+        taskEvent?.(data,'gear');
         data.dryDrops=better||!pending.length?0:Math.min(drops.pity,data.dryDrops+1);
         told('drop',{pool:'drop',stage,hard:!!hard,forced:guaranteed,why:guaranteed?(s.win&&first?'first':'pity'):undefined,roll,odds,slot:i,grade,better,
           streak:[dry,data.dryDrops],pity:drops.pity});
@@ -321,6 +356,8 @@
           best[i]=Math.max(best[i],grade);
         }
         draft.keys-=n;
+        taskEvent?.(draft,'draw',n);
+        taskEvent?.(draft,'gear',n);
       }))return;
       for(const row of rows)told('crate',row);
       play('coin');
@@ -412,6 +449,8 @@
         const candidates=slots.map((_,i)=>i).filter(i=>!high||best[i]<grade);
         const slot=candidates.length?atRandom(candidates):Math.floor(Math.random()*slots.length);
         reward=receive(draft,slot,grade,'crate',grade>best[slot]);
+        taskEvent?.(draft,'draw');
+        taskEvent?.(draft,'gear');
         reward.pool=pool.id;
         draft.sideStreaks??={};
         draft.sideStreaks[pool.id]=high||!pool.pity?0:streak+1;
@@ -560,17 +599,21 @@
         ${!p.max?btn('forgeMax',plan.rank>p.n?`一鍵強化至 +${plan.rank}　${I('coin')}${fmt(plan.gold)}　${I('scroll')}${fmt(plan.paper)}`:'一鍵強化 · 材料不足','gro-auto',!p.canForge):''}`,
         {icon:'gear',cls:'gro-sheet',close:'equip'});
     }
+    const score=()=>playerPower(data,loadoutSources());
     function gearOff(i){
       if(!Number.isInteger(i)||!slots[i]||!data.gearWorn[i])return;
+      const before=score();
       if(!commitChange(draft=>{draft.gearWorn[i]=0;draft.quality[i]=0}))return;
-      home();gearSwap(i);notice(slots[i][1]+'已收進背包，保留強化 +'+data.gear[i]);
+      home();gearSwap(i);
+      if(!powerChange?.(before,score()))notice(slots[i][1]+'已收進背包，保留強化 +'+data.gear[i]);
     }
     function gearWear(id){
       const item=spare(id);
       if(!item)return;
-      const replacing=!!data.gearWorn[item.slot];
+      const replacing=!!data.gearWorn[item.slot],before=score();
       if(!commitChange(draft=>wear(draft,item)))return;
-      home();equip();notice((replacing?'已替換':'已穿戴')+grades[item.grade]+slots[item.slot][1]);
+      home();equip();
+      if(!powerChange?.(before,score()))notice((replacing?'已替換':'已穿戴')+grades[item.grade]+slots[item.slot][1]);
     }
     function scrapValue(item){
       // 保留原有裝備和每部位至少一件最高品質，避免誤拆後永久降低收藏或重刷保底。
@@ -643,12 +686,13 @@
       return group('戰鬥屬性',[...core,simple('flatGuard'),simple('heal')])+group('傷害加成',offense)+
         group('防禦加成',defense)+group('選技與獎勵',other);
     }
-    function statSources(p,actual,active){
-      const {hero,runes}=loadoutSources(),d=read(data);
+    function statSources(p,actual,active,{hero,runes,frame}){
+      const d=read(data);
       const {relics,seals}=window.ACORN_TABLES;
-      const bonus={atk:actual.atk-p.total.atk,hp:actual.hp-p.total.hp};
+      const bonus={atk:actual.atk-p.total.atk-(frame?.atk??0),hp:actual.hp-p.total.hp-(frame?.hp??0)};
       const rows=[['狐狸基礎',p.base],['裝備基礎',p.quality],['裝備強化',p.gear],['天賦卡',p.talent],['聖物',p.relics],
         ...[['舊收藏',p.seals],['品質加成',p.qualityBonus],['聖物加成',p.relicBonus],['英雄與符文',bonus]].filter(([,v])=>v.atk||v.hp),
+        ...(frame?[[frame.name,frame]]:[]),
         ['出戰數值',actual]];
       const table=`<div class="gro-stats gro-total">
         <div><b>來源</b><b>攻擊</b><b>生命</b></div>
@@ -698,13 +742,14 @@
     }
     function growthSheet(){
       rememberGear();
-      const p=progress(data),actual=loadout(p.total),active=activeRelics(actual.relicSpecial);
+      // 明細與出戰合計共用同一份時效快照，避免在到期瞬間分列錯誤。
+      const p=progress(data),sources=loadoutSources(),actual=loadout(p.total,sources),active=activeRelics(actual.relicSpecial);
       dialog('growth-detail','屬性明細',`
         <div class="statPower"><span>${I('bow')}攻擊 <b>${fmt(actual.atk)}</b></span><span>${I('heart')}生命 <b>${fmt(actual.hp)}</b></span></div>
         <div class="tabs statTabs">${B('statTab:0','屬性總覽','active')}${B('statTab:1','加成來源')}</div>
         <div class="statScroll" data-scroll tabindex="0">
           <div class="statOverview">${statOverview(actual,active)}</div>
-          <div class="statSources" hidden>${statSources(p,actual,active)}</div>
+          <div class="statSources" hidden>${statSources(p,actual,active,sources)}</div>
         </div>
         ${btn('equip','返回裝備','green')}`,{icon:'target',close:'equip',cls:'gro-sheet statSheet'});
       statTab(0);
@@ -729,7 +774,7 @@
     function forge(all=false){
       const p=quote(selected);
       if(!detailId||detailId!==data.gearWorn[selected]||!p.canForge)return;
-      const plan=forgePlan(p,all),{delta}=preview(p,plan.rank);
+      const plan=forgePlan(p,all),{delta}=preview(p,plan.rank),before=score();
       if(!commitChange(draft=>{
         draft.gold-=plan.gold;draft.scrolls-=plan.paper;draft.gear[selected]=plan.rank;
         draft.dayUp=bounded(draft.dayUp)+plan.rank-p.n;
@@ -737,6 +782,7 @@
       const message=p.name+' +'+data.gear[selected]+'　出戰'+p.stat+' +'+fmt(delta);
       play('level');home();
       showPiece(message);
+      powerChange?.(before,score());
     }
     const stars=(rank,cap)=>`<span class="talent-stars" aria-label="${rank} / ${cap} 星">${Array.from({length:cap},(_,i)=>
       `<i class="${i<rank?'lit':''}">${I('star')}</i>`).join('')}</span>`;
@@ -813,7 +859,11 @@
       const rolls=[];
       const index=rollTalent(draw,()=>{const roll=Math.random();rolls.push(roll);return roll});
       rememberTalents();
-      if(!commitChange(draft=>{draft.talent[index]++;draft.gold-=draw.cost}))return;
+      if(!commitChange(draft=>{
+        draft.talent[index]++;
+        draft.gold-=draw.cost;
+        taskEvent?.(draft,'talent');
+      }))return;
       told('talent',{pool:'talent',n:draw.count,cost:draw.cost,weight:draw.weight,pools:draw.pools.map(p=>[p.weight,p.ids.length]),rolls,card:index});
       play('level');talentPanel(index,true);
     }
