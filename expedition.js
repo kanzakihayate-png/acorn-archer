@@ -363,7 +363,20 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     quote=null;
     runeRuins();
   }
-  function digRune(i){
+  const canAutoDig=()=>runeReady()&&ruinsPending()&&window.OfferLedger?.active(data,platform,123);
+  function autoDig(){
+    if(pageId?.()!=='rune-ruins'||!canAutoDig())return;
+    finishFlight?.();
+    // 只處理已入場的這一盤。按格號挖，不看未開格子的內容。
+    for(let i=0;i<9&&canAutoDig();i++){
+      if(data.ruins.open.includes(i))continue;
+      digRune(i,true);
+      if(!data.ruins.open.includes(i))break;
+    }
+    if(ruinsDone()){play?.('coin');ruinRewards()}
+    else runeRuins();
+  }
+  function digRune(i,auto=false){
     if(!runeReady()||!ruinsPending()||pageId&&pageId()!=='rune-ruins'||
       !Number.isInteger(i)||i<0||i>=9||data.ruins.open.includes(i))return;
     heard=[];
@@ -389,7 +402,7 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     const run=data.ruins;
     told('dig',{pool:'ruins',at:i,tile:run.tiles[i],fresh:run.open.length===1,multiplier:run.multiplier||1,rolls,
       awards:run.awards.map(uid=>itemOf(uid)).map(r=>[r.id,r.grade])});
-    revealDig(run,i);
+    if(!auto)revealDig(run,i);
   }
   // 鎖舌伸進箱蓋，鎖芯轉動後收回。兩道鎖的狀態只取自盤面。
   function ruinLock(side,unlocked){
@@ -695,8 +708,10 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
     const body=run?ruinBoard(run):`${ruinWallet()}${ruinEntrance()}
       ${runeReady()?`<div class="drawDetail"><b>${I('ruinKey')} 找到兩把鑰匙，開箱拿符文</b></div>${digChoices()}`:
         `<div class="drawDetail"><b>${I('lock')} 獲得第一枚符文後開放</b><small>${note}</small></div>`}`;
+    const back=btn('activities','返回活動','drawDismiss');
+    const controls=canAutoDig()?`<div class="pair">${back}${btn('autoDig','自動挖掘','green mini')}</div>`:back;
     dialog('rune-ruins','符文遺跡',`${B('ruinsInfo','!','round ruinInfoButton','查看遺跡玩法與寶箱獎勵')}${body}
-      ${btn('activities','返回活動','drawDismiss')}`,{cls:'drawPage ruinsSheet '+(run?'digging':'atEntrance'),close:'activities'});
+      ${controls}`,{cls:'drawPage ruinsSheet '+(run?'digging':'atEntrance'),close:'activities'});
   }
   function receipt(items){
     return items.map(r=>B('lootRune:'+r.uid,gem(r)+title(r),'runeReceipt',grades[r.grade]+title(r)+' 查看符文')).join('');
@@ -813,6 +828,6 @@ window.createCamp=function({data,dialog,B,btn,I,notice,fight,home,clock,reportBu
       if(itemOf(uid))runePage(previewUid===uid&&pageId?.()==='roster-rune'?0:uid);
     },
     runeFilter:i=>{if(Number.isInteger(i)&&i>=0&&i<=pools.length){filter=i;runePage()}},
-    wearHero:select,wearRune,upgradeHero:upgrade,runeRuins,ruinsInfo,startRuins,payRuins,cancelRuins,digRune,skipRuins
+    wearHero:select,wearRune,upgradeHero:upgrade,runeRuins,ruinsInfo,startRuins,payRuins,cancelRuins,digRune,autoDig,skipRuins
   }};
 };

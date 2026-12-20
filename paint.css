@@ -257,6 +257,18 @@ body:after{content:"";box-shadow:inset 0 0 7vmin 1vmin #32120035;z-index:6;mix-b
 .detail small{margin:5px 0 8px}
 #notice{position:absolute;top:77%;left:50%;translate:-50% 0;pointer-events:none;z-index:10;border-radius:20px;padding:9px 17px;background:#251a17f2;color:var(--milk);font-size:13px;opacity:0;visibility:hidden;white-space:nowrap;transition:opacity .12s;box-shadow:0 2px 0 #20160f88}
 #notice.on{visibility:visible;opacity:1}
+.currencyFlight{position:absolute;inset:calc(-1 * var(--extra)) 0;z-index:11;pointer-events:none;overflow:hidden}
+.currencyFlight i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;
+  background:radial-gradient(closest-side,currentColor,transparent);filter:drop-shadow(0 1px 2px currentColor)}
+.currencyFlight i .icon{width:100%;height:100%}
+.currencyFlight b{position:absolute;white-space:nowrap;font:900 16px/1.2 var(--num);paint-order:stroke fill;
+  -webkit-text-stroke:3px #321e18;text-shadow:0 2px 1px #271b17}
+.flightBalances{position:absolute;top:0;left:0;right:0;display:flex;justify-content:center;gap:10px}
+.flightCopy{position:absolute;display:inline-flex;align-items:center;justify-content:center;font:900 10px var(--num)}
+.flightChip{display:flex;align-items:center;gap:4px;margin-top:12px;padding:0 10px 0 0;height:25px;
+  border:2px solid var(--ink);border-radius:16px;background:#37231a;color:var(--milk);
+  box-shadow:inset 0 0 0 1px #ecb45c,0 2px 2px #21120c88;font:900 13px/1 var(--num)}
+.flightChip .icon{width:26px;height:26px;margin-left:-4px}
 #game[data-page="lobby-home"] #notice{top:auto;bottom:calc(238px - var(--extra)*.26);max-width:94%;white-space:normal;text-align:center}
 #game:has(.task-center) #notice{top:1px}
 /* Combat layer */

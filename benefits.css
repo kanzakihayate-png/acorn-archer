@@ -1,0 +1,75 @@
+/* 三日禮包，分頁與主要動作常駐，五件的獎品列也容得下。 */
+.sheet.starterGift{width:336px;max-height:calc(530px + var(--extra,0px));padding:33px 12px 14px;display:flex;flex-direction:column;gap:9px;animation:none}
+.starterGift>.cross,.privilegePage>.cross{width:37px;height:37px;z-index:2}
+.giftPanorama{flex:none;isolation:isolate;position:relative;display:flex;align-items:center;justify-content:flex-end;height:104px;padding-right:11px;
+  border:var(--line);border-radius:15px;background:linear-gradient(110deg,#ffffd526 10%,#0c615a99 48%,#0c3c40e0),url(art/meadow.png) center 61%/cover;
+  box-shadow:inset 0 0 0 2px #fcdf94,0 2px #bc7545}
+.giftPanorama::before{content:"";position:absolute;inset:2px;z-index:-1;border-radius:11px;
+  background:radial-gradient(ellipse 29% 75% at 22% 50%,#ffef9e 8%,transparent 100%),repeating-conic-gradient(from 5deg at 22% 50%,#ffef9e3d 0deg 10deg,transparent 10deg 25deg)}
+.giftChest{position:absolute;left:12px;top:5px;width:108px;height:90px;filter:drop-shadow(1px 3px 0 #57260e80)}
+.giftChest .icon{position:absolute}
+.giftChest .icon:nth-child(1){width:90px;height:90px;left:7px;bottom:0;rotate:-7deg}
+.giftChest .icon:nth-child(2){width:32px;height:32px;left:-5px;bottom:1px;rotate:-18deg}
+.giftChest .icon:nth-child(3){width:39px;height:39px;right:1px;bottom:1px;rotate:15deg}
+.giftPanorama strong{display:flex;align-items:center;gap:4px;font-size:24px;color:#fff6d3;text-shadow:0 3px #6b3119;-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill;rotate:-4deg}
+.giftPanorama em{color:#ffd23a;font:900 52px/1 var(--num);text-shadow:0 4px #923815}
+.giftTiers{flex:none;display:flex;gap:5px;margin:2px 0}
+.giftTier{flex:1;height:40px;border:2px solid #7d401e;background:#eac182;box-shadow:inset 0 2px #ffe4ad,0 2px #9c582f;border-radius:12px;color:#68361d;font:900 15px/1 var(--num)}
+.giftTier.selected{background:linear-gradient(#419471,#1d6055);color:var(--milk);border-color:var(--ink);box-shadow:inset 0 0 0 2px #ffdb74,0 2px var(--ink)}
+.giftTier.selected::after{content:"";position:absolute;bottom:-7px;border:6px solid transparent;border-bottom:0;border-top-color:var(--ink)}
+.giftTier .badge,.privilegePage .badge{top:-7px;right:-6px}
+.giftDays,.privilegeScroll{overscroll-behavior:contain;touch-action:pan-y;overflow-y:auto;scrollbar-width:thin;min-height:0}
+.giftDays{display:grid;gap:6px;padding:1px 0 3px}
+.giftDay{display:flex;align-items:stretch;min-height:67px;border:2px solid #aa6836;background:#fff8da;border-radius:11px;box-shadow:0 2px #cb884c}
+.giftDate{width:55px;flex:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;color:#723918;font-size:13px;
+  background:linear-gradient(#ffeaa2,#ffc967);border-radius:9px 0 0 9px;border-right:1.5px solid #c6874b}
+.giftDate span{display:flex;align-items:center;font-size:11px;gap:1px}
+.giftDate .icon{height:14px;width:14px}
+.giftDay.ready,.giftDay.done{border-color:#29644e}
+.giftDay.ready .giftDate,.giftDay.done .giftDate{color:var(--milk);background:#2b7461;border-color:#29644e}
+.giftItems{display:flex;flex:1;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px;padding:5px 0}
+.giftDay.done .giftItems{opacity:.65}
+.starterGift>.giftClaim{align-self:center;flex:none;min-width:187px;height:47px;letter-spacing:0;font-size:18px;margin:1px 0 7px}
+.giftRate{position:absolute;right:-26px;top:-11px;rotate:7deg;padding:4px 7px;border:2px solid var(--ink);border-radius:8px;
+  box-shadow:inset 0 1px #ffaf72,0 1px var(--ink);font:900 13px/1 var(--num);color:#fff3c4;background:linear-gradient(#f55f2f,#b71d18);text-shadow:0 1px #69251b}
+.giftDismiss{position:absolute;left:-9px;right:-9px;height:48px;top:calc(100% + 10px);color:#fff3ce;text-shadow:0 2px 2px #281508;-webkit-text-stroke:2.5px #281508;paint-order:stroke fill}
+
+/* 特權卡的清單可獨立捲動，頁尾與關閉鈕常駐。 */
+.sheet.privilegePage{position:absolute;inset:calc(-1 * var(--extra,0px)) 0;width:100%;display:flex;flex-direction:column;
+  border:none;box-shadow:none;animation:none;border-radius:0;background:linear-gradient(#1e3e46ef,#12302bd4 35%,#27180dd9),url(art/meadow.png) center/cover;padding:69px 0 0}
+.privilegePage>h2{background:linear-gradient(#eb6240,#b42b21);top:12px;z-index:1}
+.privilegePage>.cross{top:11px;right:10px}
+.privilegeScroll{flex:1;padding:3px 12px 12px;scrollbar-color:#f6c76c #1e3331}
+.privilegeFree,.privilegeCard{box-shadow:inset 0 0 0 2px #fff4bb,0 3px var(--ink);border:var(--line);border-radius:14px}
+.privilegeFree{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;gap:4px;background:linear-gradient(100deg,#ffcd60,#fff0ba 64%,#ffd68c);height:64px;padding:0 11px 3px 15px}
+.privilegeFree strong{font-size:18px}
+.privilegeFree>span,.privilegeAward>span:not(.offerLoot),.privilegeOwned{display:flex;align-items:center;gap:3px;font:900 16px/1 var(--num)}
+.privilegeFree>span .icon{width:30px;height:30px}
+.privilegeCard{--hue:#375f84;--glow:#709ed8;position:relative;margin-top:11px;background:linear-gradient(125deg,#fffbee 18%,#ffe4a9);text-align:left;padding:0 10px 9px}
+.privilegeCard[data-card="119"],.privilegeCard[data-card="165"]{--hue:#573576;--glow:#a36fb6}
+.privilegeCard[data-card="121"]{--hue:#a85610;--glow:#edaa2d}
+.privilegeCard[data-card="122"],.privilegeCard[data-card="278"]{--hue:#18584f;--glow:#50a279}
+.privilegeCard[data-card="123"],.privilegeCard[data-card="124"]{--hue:#87351c;--glow:#d47744}
+.privilegeHead{margin:0 -10px 7px;display:flex;align-items:center;gap:8px;padding:0 10px 0 7px;min-height:49px;border-radius:11px 11px 0 0;border-bottom:2px solid var(--ink);
+  color:#fff7d7;text-shadow:0 2px #321e16;background:radial-gradient(ellipse 24% 120% at 8% 56%,#fff598ae,transparent),linear-gradient(112deg,var(--glow),var(--hue) 68%);box-shadow:inset 0 0 0 1.5px #ffdb8a}
+.privilegeHead>span{width:45px;height:45px;display:grid;place-items:center}
+.privilegeHead .icon{width:44px;height:44px;rotate:-6deg;filter:drop-shadow(0 2px #3e1e16a0)}
+.privilegeHead strong{font-size:17px;letter-spacing:.4px;-webkit-text-stroke:2.5px #331e16;paint-order:stroke fill}
+.privilegeHead b{margin-left:auto;padding:4px 7px;border-radius:10px;color:#fff4be;background:#28181399;font-size:12px;white-space:nowrap}
+.privilegeDetail{display:flex;gap:4px;align-items:center;justify-content:space-between}
+.privilegePrizes{display:grid;gap:4px;min-width:0}
+.privilegeAward{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:25px}
+.privilegeAward>b{display:inline-flex;align-items:center;justify-content:center;width:39px;height:21px;color:#fff3c5;background:var(--hue);border-radius:6px;font-size:12px}
+.privilegeAward>span:not(.offerLoot) .icon{width:22px;height:22px}
+.privilegeCard>small{padding-top:6px;margin-top:5px;border-top:1px dashed #cc9969;color:#704324;font-size:12px;line-height:1.4}
+.privilegePay{flex:0 0 102px;text-align:center}
+.privilegePay .btn,.privilegeFree .btn{width:102px;min-width:0;height:39px;margin:2px 0 5px;padding:0 7px;white-space:nowrap;letter-spacing:0}
+.privilegePay small{font-size:11px}
+.privilegeOwned{color:var(--pine);font-size:14px;justify-content:center}
+.privilegeRenew{width:100%;height:34px;text-decoration:underline;text-underline-offset:3px;color:#704324;font-size:13px}
+.privilegeFoot{display:grid;place-items:center;flex:none;height:74px;background:linear-gradient(#ffe6ac,#d49153);border-top:3px solid var(--ink);box-shadow:inset 0 2px #fff7c2,0 -5px 14px #180e104f}
+.privilegeFoot .btn{font-size:18px;height:45px;width:206px;margin:0 0 4px}
+@media(prefers-reduced-motion:no-preference){
+  .giftChest .icon:last-child{animation:giftGem 3.4s ease-in-out infinite}
+  @keyframes giftGem{0%,67%,100%{transform:translateY(0)}80%{transform:translateY(-5px) rotate(7deg)}}
+}

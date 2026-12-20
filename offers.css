@@ -1,0 +1,24 @@
+/* 大廳常駐入口及三頁共用的獎勵格、二次確認與選擇箱 */
+.compact .dock.left.offerDock{top:174px;gap:9px;left:10px}
+.compact.tall .dock.left.offerDock{top:calc(170px - min(24px,var(--extra)*.35));gap:calc(10px + min(11px,var(--extra)*.17))}
+.compact .dock.left.offerDock .caption{font-size:11.5px;letter-spacing:.2px}
+.offerDock [data-action="starter"]::before{background:radial-gradient(#fffccc,#ed8b32)}
+.offerDock [data-action="privilege"]::before{background:radial-gradient(#efffc0,#68c69b)}
+.offerDock [data-action="value"]::before{background:radial-gradient(#fff6d4,#eea64a)}
+.offerLoot{position:relative;display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;flex:0 0 46px;width:46px;height:50px;border-radius:9px;border:1.8px solid #623d27;background:linear-gradient(#ffe3a0,#fff6de);box-shadow:inset 0 0 0 2px #fff9d7,0 2px #4c231b66}
+.offerLoot>.icon{width:33px;height:33px;filter:drop-shadow(0 2px #54233338);margin:0 0 7px}
+.offerLoot>b{position:absolute;bottom:0;right:3px;font:900 11px/1.2 var(--num);color:white;letter-spacing:-.4px;-webkit-text-stroke:2.3px #361e16;paint-order:stroke fill}
+.sheet.offerModal{width:311px;max-height:calc(585px + var(--extra));display:flex;flex-direction:column;gap:12px;padding:40px 15px 17px;align-items:stretch}
+.sheet.offerModal h2{white-space:nowrap;font-size:20px}
+.offerModal .pair{display:flex;margin:0;gap:8px}
+.offerModal .pair .btn{flex:1;min-width:0;font-size:16px;margin:0}
+.offerQuote{display:grid;gap:10px;justify-items:center}
+.offerQuote strong{font-size:20px;color:#684022}
+.offerQuote p,.offerRules{background:#edd29e99;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.55;margin:0;text-align:left}
+.offerQuote b{display:flex;align-items:center;gap:4px;color:#207252;font-size:21px}
+.offerQuote b>.icon{width:26px;height:26px}
+.offerRules,.offerStorage{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;max-height:380px}
+.offerStorage>div,.offerPick{display:flex;width:100%;align-items:center;padding:5px 8px;min-height:60px;gap:12px;color:#482c1c;font-weight:900;font-size:14px;text-align:left}
+.offerStorage>div:nth-child(odd),.offerPick:nth-child(odd){background:#f0d8aa;border-radius:10px}
+.offerStorage .btn,.offerPick>.icon{margin:0 0 0 auto}
+.offerPick>.icon{width:19px;height:19px}

@@ -1958,7 +1958,8 @@
     }
     function choose(id){
       if(phase!=='choosing')return false;
-      const picked=offered.find(skill=>skill.id===id);
+      const skip=id==='decline'&&kind==='level'&&opts.canSkipSkill?.();
+      const picked=skip?{id}:offered.find(skill=>skill.id===id);
       if(!picked)return false;
       const research=choiceRules===1&&kind!=='wheel'&&kind!=='door';
       const contract=research&&kind==='bargain'&&id!=='decline';
@@ -1972,6 +1973,8 @@
         note?.('hp',{src:id,amount:0,hpBefore,hp,maxHp,capLoss:cost});
       }
       const hpBefore=hp;
+      // 月卡只放棄本次能力，爬塔的等級及回血仍須結算。
+      if(skip&&floor){first=false;level++;gain(talents.heal,'level')}
       if(kind==='wheel')givePrize(picked);
       else if(id!=='decline')applyCard(picked);
       if(research&&id!=='decline')choiceEffects.push({kind,id,cost,healed:hp-hpBefore});

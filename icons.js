@@ -315,6 +315,22 @@
     oval(29.5,56,2.6,2.7,pink,0)+oval(46,51.5,2.8,2.4,pink,0);
 
   // 通天塔、計時目標與夥伴點心。
+  // 大廳商品以紅緞帶、翠綠通行卡、雙層金票分辨。
+  art.starterPack=rot(-7,
+    path('M8 27H56V57H8Z',red,3.5)+paint('M10 36H54V40H10Z',brown)+
+    path('M4 21H60V33H4Z',ruby,3.3)+
+    path('M31 21Q9 21 14 9Q22 0 31 21ZM33 21Q55 21 50 9Q42 0 33 21Z',gold,3)+
+    path('M26 20H38V57H26Z',gold,3)+mini(32,31,10,sun,2.6)+gleam(10,15,6));
+  art.privilegeCard=rot(9,
+    path('M8 14Q8 9 14 9H50Q56 9 56 14V51Q56 56 50 56H14Q8 56 8 51Z',gold,3.4)+
+    path('M13 15H51V50H13Z',pine,2.5)+
+    path('M17 23L25 29L32 18L39 29L47 23L43 39H21Z',gold,2.7)+line('M24 43H40',sun,2.6)+
+    gleam(47,14,7)+gleam(15,45,5));
+  art.valuePass=rot(-15,
+    path('M6 16H55V48H6V37Q14 33 6 27Z',orange,3)+
+    path('M9 12H58V25Q49 30 58 36V44H9V36Q17 30 9 25Z',sun,3)+
+    line('M45 15V19M45 25V29M45 35V40',brown,2.7)+
+    mini(28,28,13,red,2.6)+'<g transform="translate(31 33) scale(.48)">'+art.gem+'</g>'+gleam(11,13,6));
   art.skyTower=
     path('M14 57L22 15H42L50 57Z','#ffe2a3',3.2)+
     paint('M34 17H41L48 55H32Z','#da8852')+

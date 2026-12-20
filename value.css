@@ -1,0 +1,171 @@
+/* 超值全頁，頂列與分頁固定，只有獎勵清單可捲動。 */
+.sheet.valuePage{
+  position:absolute;inset:calc(-1 * var(--extra,0px)) 0;width:auto;display:flex;flex-direction:column;
+  padding:50px 0 0;overflow:hidden;animation:none;border:0;border-radius:0;
+  background:linear-gradient(#296859,#1c4840) 0 0 / 100% 50px no-repeat,linear-gradient(110deg,#e2ad62,#fff0c4 40%,#ffdf9a);
+  box-shadow:0 0 0 3px var(--ink);--valueRail:#3b6d60;--valueTint:#246252;--valueColumns:48px repeat(2,minmax(0,1fr));
+}
+.valuePage>*{flex:none}
+.sheet.valuePage>h2{min-width:125px;top:5px;height:37px;font-size:19px;letter-spacing:3px}
+.valuePage>.cross,.valuePage>.valueHelp{position:absolute;top:6px;width:35px;height:35px;z-index:1}
+.valuePage>.cross{right:10px}
+.valuePage>.valueHelp{left:10px;font:900 21px/1 var(--num)}
+.valuePage .btn{margin:0;min-width:0;padding:0 6px;font-size:14px;letter-spacing:0;white-space:nowrap}
+.valuePage .badge{width:13px;height:13px;top:-3px;right:-3px}
+.valuePage .valueScroll{
+  flex:1 1 auto;min-height:0;position:relative;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  scrollbar-color:#b36e37 #f8d48c;scrollbar-width:thin;
+}
+.valueTabs{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:4px 4px 0;height:65px;background:linear-gradient(#65371d,#492819);
+  border-top:2px solid var(--ink);box-shadow:inset 0 2px #ffdc92;
+}
+.valueTabs button{
+  flex-direction:column;border:2px solid var(--ink);border-bottom:0;border-radius:10px 10px 0 0;font-size:13px;
+  background:linear-gradient(#ffe9ab,#dfad60);box-shadow:inset 0 2px #fff6c4;
+}
+.valueTabs .icon{width:32px;height:32px}
+.valueTabs button[aria-pressed=true]{
+  color:#fff6d3;text-shadow:0 1.5px #7f241c;background:linear-gradient(#fa6b47,#ba301e);
+  margin-top:-4px;box-shadow:inset 0 0 0 2px #ffc567;
+}
+.valueTabs button[aria-pressed=true] .icon{width:36px;height:36px;rotate:-5deg}
+.valueTabs .badge{top:0;right:3px}
+
+/* 每日好禮 */
+.valueHeroes,.valueJourney{
+  color:#fff5d6;text-shadow:0 2px #311c18;border-top:2px solid var(--ink);box-shadow:inset 0 2px #ffda83;
+  background:linear-gradient(#071f28a8,#173b3d42),url(art/grove.png) center 40% / cover;
+}
+.valueHeroes{padding:calc(5px + min(10px,var(--extra)*.15)) 10px calc(10px + min(14px,var(--extra)*.19))}
+.valueFocus,.valueBalance,.valueGift,.valueBundle,.valueBundle span,.valueStatus,.valueProgress,.valueJourney,.valueUnlock{
+  display:flex;align-items:center;justify-content:space-between;gap:5px;
+}
+.valueFocus{padding:0 1px;height:35px;margin-bottom:5px}
+.valueFocus strong{display:flex;align-items:center;gap:3px;margin-right:auto;font-size:16px;white-space:nowrap;
+  -webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+.valueFocus strong .icon{width:20px;height:20px}
+.valueStash{
+  gap:3px;font-size:12px;white-space:nowrap;height:31px;padding:0 8px 0 4px;background:#38211fee;
+  border:1.6px solid var(--ink);box-shadow:inset 0 0 0 1px #ffc96e,0 2px #452718;border-radius:17px;
+}
+.valueStash .icon{width:22px;height:22px}
+.valueStash b{color:#ffd25c}
+.valueHeroList{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:2px 0}
+.valueHeroList button{
+  aspect-ratio:1;border:2px solid var(--ink);border-radius:44%;background:radial-gradient(#fff8ce,#c68c67);
+  box-shadow:inset 0 1.5px #fff8d8,0 2px #3a1e1a;
+}
+.valueHeroList .icon{width:87%;height:87%}
+.valueHeroList button[aria-pressed=true]{
+  background:radial-gradient(#fffadb,#ffc43e 75%);box-shadow:0 0 0 3px #ffe070,0 0 0 4px #5d341f;filter:none;z-index:1;
+}
+.valueHeroList button[aria-pressed=true]::after{
+  content:"";position:absolute;bottom:-3px;width:8px;height:8px;rotate:45deg;
+  background:#ffe070;border-right:1px solid #5d341f;border-bottom:1px solid #5d341f;
+}
+.valueBalance{height:29px;padding:0 13px;background:#432722;color:#ffedc0;border-block:2px solid var(--ink);font-size:12px}
+.valueBalance span,.valueGift span{display:flex;align-items:center;gap:4px}
+.valueBalance .icon{width:23px;height:23px}
+.valueBalance b{font-size:14px;color:white}
+.valuePage time{font-variant-numeric:tabular-nums;color:#fff4c9}
+.valueOffers{display:grid;grid-template-rows:minmax(52px,.73fr) repeat(3,minmax(71px,1fr));gap:7px;padding:8px 8px 10px}
+.valueGift,.valueDeal{
+  padding:3px 8px;border:2px solid #683519;border-radius:13px;
+  background:linear-gradient(105deg,#ffeab8,#fffae2 75%,#ffdfa0);box-shadow:inset 0 0 0 2px #fff1c3,0 2px #b47033;
+}
+.valueGift{background:linear-gradient(112deg,#8ddec3,#effacf 64%,#a6d99d);border-color:#2f624f;gap:8px}
+.valueGift>.icon{width:38px;height:38px}
+.valueGift strong{font-size:15px;color:#194c3a}
+.valueGift span{margin:0 auto;font:900 16px/1 var(--num)}
+.valueDeal{display:grid;grid-template-columns:64px 1fr 84px;align-items:center;gap:5px}
+.valueDeal strong{font-size:14px;white-space:nowrap}
+.valueDeal em{
+  display:block;border-radius:5px;margin:5px auto 0;width:58px;padding:3px 0;rotate:-4deg;font:900 12px/1 var(--num);
+  color:#fff4b9;background:#c44425;border:1.5px solid #702410;text-shadow:0 1px #83200d;
+}
+.valueDeal:nth-child(3) em{background:#8553a5;border-color:#4a266c}
+.valueDeal:nth-child(4) em{background:#ae373b;border-color:#731a20}
+.valueDeal .btn,.valueGift .btn{width:84px;height:35px}
+.valueDeal .btn .icon{width:23px;height:23px}
+.valueDeal small{margin-top:6px;font-size:10.5px;line-height:1.15}
+.valuePrizes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.valuePrizes span{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:linear-gradient(#f5d999,#fff3ce);border:1.5px solid #cd9751;border-radius:7px;
+  height:calc(49px + min(9px,var(--extra)*.13));
+}
+.valuePrizes b{font:900 12px/1 var(--num)}
+.valuePrizes .icon{width:28px;height:28px}
+.valueBundle{
+  min-height:71px;padding:7px 13px 10px;color:#fff2c5;background:linear-gradient(#884129,#512b23);
+  border-top:2px solid var(--ink);box-shadow:inset 0 2px #f2b158;text-shadow:0 1px #321c13;
+}
+.valueBundle strong{font-size:14px;display:block;white-space:nowrap}
+.valueBundle em{font:900 11px/1 var(--num);color:#ffda66}
+.valueBundle span{justify-content:flex-start;font-size:17px;margin-top:2px}
+.valueBundle span b{font-size:12px;color:#ffd574}
+.valueBundle .btn{width:130px;height:43px;font-size:18px;flex:none}
+.valueBundle .btn:enabled{color:var(--ink);text-shadow:none}
+.valueBundle .btn .icon{width:26px;height:26px}
+.valueBundle s{font-size:12px;color:#824524}
+
+/* 通行證與兩類基金 */
+.valuePage.valueTab1{--valueColumns:44px repeat(3,minmax(0,1fr));--valueRail:#644686;--valueTint:#71499e}
+.valuePage.valueTab3{--valueRail:#3e4d87;--valueTint:#415596}
+.valueJourney{height:calc(65px + min(25px,var(--extra)*.36));padding:6px 14px;gap:13px}
+.valueJourney>.icon{height:95%;width:58px;filter:drop-shadow(0 3px #2e180e5c)}
+.valueJourney>div{flex:1;min-width:0}
+.valueTab1 .valueJourney{
+  height:calc(90px + min(26px,var(--extra)*.37));
+  background:linear-gradient(100deg,#512c6999,#2d2045dc),url(art/relic-spring.webp) center / cover;
+}
+.valueTab2 .valueJourney{background:linear-gradient(90deg,#08322e70,#19584cc9),url(art/meadow.png) center 35% / cover}
+.valueTab3 .valueJourney{background:linear-gradient(90deg,#1b233475,#2a3056d9),url(art/belfry.svg) center 17% / cover}
+.valueStatus{font-size:13px}
+.valueStatus strong{font-size:19px;white-space:nowrap}
+.valueProgress{gap:10px;margin-top:9px;font-size:14px}
+.valueProgress>div{position:relative;flex:1;background:#2e1c30;border-radius:15px;border:2px solid var(--ink);overflow:hidden}
+.valueProgress i{position:absolute;left:0;inset-block:0;background:linear-gradient(#9fd970,#4f9c5b)}
+.valueProgress span{position:relative;font-size:12px;display:block;line-height:17px;text-shadow:0 1px 2px #130d09}
+.valueStages{display:flex;gap:4px;padding:5px 8px 7px;background:#542e22;border-top:2px solid var(--ink)}
+.valueStages button{
+  flex:1;height:31px;background:#f3d396;border:1.5px solid var(--ink);border-radius:8px;box-shadow:inset 0 1px #fff4c4,0 2px var(--ink);
+  font-size:13px;
+}
+.valueStages button[aria-pressed=true]{color:#fff4c5;background:var(--valueTint);text-shadow:0 1px #241428;box-shadow:inset 0 0 0 1.5px #ffd574,0 2px var(--ink)}
+.valueHead,.valueLine{display:grid;grid-template-columns:var(--valueColumns);align-items:center;gap:5px}
+.valueHead{padding:0 10px;height:35px;border-block:2px solid #37211b;background:var(--valueRail);color:#fff3c0;text-shadow:0 1px #3e2617}
+.valueHead b{font-size:12px}
+.valueHead strong+strong{color:#ffdc7f}
+.valueHead strong:nth-child(4){color:#ffc7ee}
+.valueRewards{padding:2px 9px 6px}
+.valueLine{position:relative;padding:5px 0;border-bottom:1px dashed #b0743f}
+.valueLine:before{content:"";position:absolute;top:-1px;bottom:-1px;left:22px;width:5px;background:#b27948}
+.valueTab1 .valueLine:before{left:20px}
+.valueLine.reached:before{background:#317956}
+.valueLine>b{
+  z-index:1;display:grid;place-items:center;justify-self:center;min-width:34px;height:34px;padding:0 4px;
+  font:900 13px/1 var(--num);background:#ffe5a7;border:2px solid #805336;border-radius:18px;box-shadow:0 2px #985f34;
+}
+.valueLine.reached>b{color:#fff8cd;background:#38795a;border-color:#264f37;box-shadow:inset 0 0 0 1.5px #83c579,0 2px #193e30}
+.valueCell{
+  position:relative;flex-wrap:wrap;align-self:stretch;min-height:63px;gap:2px;padding:2px 0;
+  border:2px solid #9c6948;border-radius:11px;background:#fff3d5;
+}
+.valueCell:nth-child(3){background:#ffdf84}
+.valueCell:nth-child(4){background:#e9c4f5}
+.valuePage .valueCell:disabled{filter:none}
+.valuePage .valueCell .offerLoot{max-width:100%;flex:0 0 auto;margin:0}
+.valueCell.claimable{border-color:#2a7b4b;box-shadow:inset 0 0 0 2px #b0e067,0 2px #32643c;background:#fff7b2}
+.valueCell.claimable:after{content:"";position:absolute;right:5px;top:4px;width:8px;height:8px;border-radius:100%;background:#f14424;border:1.5px solid #681f14}
+.valueCell:is(.waiting,.sealed,.taken){box-shadow:inset 0 0 0 100px #62402728}
+.valueCell:is(.waiting,.sealed,.taken) .offerLoot{opacity:.69}
+.valueMark{position:absolute;right:4px;bottom:4px}
+.valueMark .icon{width:21px;height:21px}
+.taken .valueMark{inset:0;display:grid;place-items:center;background:#6133111c}
+.taken .valueMark .icon{width:32px;height:32px;filter:drop-shadow(0 1px #173618)}
+.valueUnlock{gap:7px;padding:7px 10px 12px;background:#623b2a;border-top:2px solid var(--ink);box-shadow:inset 0 2px #daa56d}
+.valueUnlock .btn{flex:1;height:46px;flex-direction:column;gap:0;line-height:1.2;border-radius:15px}
+.valueUnlock .btn span{font-size:12px}
+.valueUnlock .btn b{font-size:16px}
