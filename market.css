@@ -21,11 +21,19 @@
 .shopHub .hubBody{margin-inline:0}
 .shopHub .hubBody{overflow:hidden}
 .shopDisplay::before{content:"";position:absolute;inset:0 0 auto;height:17px;background:repeating-linear-gradient(90deg,#c54024 0 21px,#ffebbb 21px 42px);border-bottom:2px solid #682c18;box-shadow:inset 0 -4px #85311640,0 2px 0 #9f591b59;clip-path:polygon(0 0,100% 0,100% 75%,95% 100%,90% 75%,85% 100%,80% 75%,75% 100%,70% 75%,65% 100%,60% 75%,55% 100%,50% 75%,45% 100%,40% 75%,35% 100%,30% 75%,25% 100%,20% 75%,15% 100%,10% 75%,5% 100%,0 75%)}
-.shopFeature{--shade:#123533;--tint:#257365;isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(108deg,#ffea9940 14%,var(--tint) 63%,var(--shade)),url(art/meadow.png) 30% 62% / cover;border:2.5px solid var(--ink);border-radius:16px 18px 15px 19px;box-shadow:0 3px 0 #633620,0 5px 0 #ac66224d;color:var(--milk)}
+/* 單檔版會把草地圖內嵌成長網址。與含 var() 的章節漸層分開，避免整條背景宣告失效。 */
+.shopFeature{--shade:#123533;--tint:#257365;isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;background:url(art/meadow.png) 30% 62% / cover;border:2.5px solid var(--ink);border-radius:16px 18px 15px 19px;box-shadow:0 3px 0 #633620,0 5px 0 #ac66224d;color:var(--milk)}
 .shopStage2{--tint:#aa4e18;--shade:#642414}
 .shopStage3{--tint:#4a5f9d;--shade:#24254b}
+.shopStage4{--tint:#55782e;--shade:#233e1e}
+.shopStage5{--tint:#83549f;--shade:#422451}
+.shopStage6{--tint:#b13e2d;--shade:#631c1c}
+.shopStage7{--tint:#207b90;--shade:#124155}
+.shopStage8{--tint:#9d3c70;--shade:#531d40}
+.shopStage9{--tint:#2c60a4;--shade:#162e5a}
+.shopStage10{--tint:#9c691a;--shade:#55360e}
 .shopFeature::before,.shopFeature::after{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit}
-.shopFeature::before{background:radial-gradient(ellipse 33% 55% at 22% 56%,#fff59e 3%,transparent 100%),repeating-conic-gradient(from 6deg at 22% 56%,#ffed892b 0deg 10deg,transparent 10deg 25deg);z-index:-1}
+.shopFeature::before{background:radial-gradient(ellipse 33% 55% at 22% 56%,#fff59e 3%,transparent 100%),repeating-conic-gradient(from 6deg at 22% 56%,#ffed892b 0deg 10deg,transparent 10deg 25deg),linear-gradient(108deg,#ffea9940 14%,var(--tint) 63%,var(--shade));z-index:-1}
 .shopFeature::after{box-shadow:inset 0 0 0 2px #ffdc6d,inset 0 0 0 4px #6f390c73;z-index:1}
 .shopRibbon{position:absolute;left:0;top:10px;color:var(--milk);padding:4px 18px 4px 10px;font-size:13px;letter-spacing:1px;background:linear-gradient(#ed633a,#bc2d1c);text-shadow:0 1px #571c14;border-block:1.5px solid #741f11;clip-path:polygon(0 0,100% 0,90% 50%,100% 100%,0 100%);z-index:1}
 .shopArt{position:relative;display:block;width:min(44%,162px);aspect-ratio:1.05;transform:translate(6%,9%);filter:drop-shadow(0 3px 0 #32141454)}
@@ -124,16 +132,17 @@
 .shopGemArt.gold{background:radial-gradient(ellipse,#ffed85,#bb6319 65%,#833819)}
 .shopGemArt.aurora{background:radial-gradient(ellipse,#ffaef5,#77509e 65%,#4f2566)}
 .shopPreview .shopFeature+b{display:block;margin-top:10px}
-.shopCarousel{position:relative;padding:3px 5px 0}
-.shopCarousel .shopFeature{width:100%;height:clamp(157px,calc(156px + var(--extra)*.25),191px);cursor:grab}
-.shopCarousel .shopFeature:active{cursor:grabbing}
+.shopCarousel{position:relative;overflow:hidden;padding-top:3px;touch-action:pan-y;cursor:grab}
+.shopCarousel:active{cursor:grabbing}
+.shopRail{position:relative}
+.shopCarousel .shopFeature{margin-inline:5px;width:calc(100% - 10px);height:clamp(157px,calc(156px + var(--extra)*.25),191px);text-align:center}
+.shopRail .shopFeature[inert]{position:absolute;top:0;pointer-events:none}
 .shopCarousel .shopFeatureText{gap:5px}
 .shopCarousel .shopChapter{padding-inline:7px}
-.shopCarousel .shopPrice{min-width:115px;padding-inline:9px;font-size:13px}
-.shopPrice .icon{width:21px;height:21px}
-.shopDots{height:28px;display:flex;align-items:center;justify-content:center;gap:6px;padding-top:4px}
-.shopDots button{font:900 24px/1 var(--num);height:25px;width:40px;color:#633018}
-.shopDots button:disabled{opacity:.35}
+.shopCarousel .shopPrice{min-width:125px;min-height:34px;padding-inline:9px;font-size:13px;white-space:nowrap}
+.shopPrice.unavailable{color:#ffefd0;background:linear-gradient(#665649,#423128);box-shadow:inset 0 1px #fff1cf66,0 2px var(--ink);border-color:#f3d392}
+.shopPrice .icon{width:16px;height:16px}
+.shopDots{height:28px;display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;gap:6px;padding-top:4px}
 .shopDots i{height:8px;width:8px;background:#e1ac66;border:1px solid #6d341b;border-radius:10px}
 .shopDots .on{width:22px;background:#bd4226}
 .shopTabs,.periodTabs,.walletTabs{display:flex;flex:none;gap:4px;padding:5px 6px 7px;background:#194038;border-block:2px solid var(--ink);box-shadow:0 -3px 0 #c98440;z-index:1}

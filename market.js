@@ -42,8 +42,8 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,compactNumber=
     k.startsWith('shop:')||/^topup:[^:]+:\d+:/.test(k)?k.slice(-10)>day:k.startsWith('exchange:')&&k.slice(9,19)>day);
   const gifts=o=>Object.entries(o.rewards).map(([k,v])=>[k,v==='fill'?Math.max(0,energyCap()-count(k)):v]);
   function reason(o,day){
-    if(o.requires&&!data.clears.includes(o.requires))return '通過第 '+(o.stage-1)+' 章解鎖';
     if(stockLeft(o,day)<=0)return o.cost==='free'?'已領取':o.period==='once'?'已購買':'售罄';
+    if(o.requires&&!data.clears.includes(o.requires))return '通過第 '+o.stage+' 章解鎖';
     if(o.rewards.energy&&count('energy')>=energyCap())return '體力已滿';
     if(future(day))return '請確認日期';
     return '';
@@ -54,21 +54,42 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,compactNumber=
   const manifest=entries=>`<div class="shopManifest">${entries.map(([k,n])=>`<span>${icon(k)}${name(k)}<b>× ${fmt(n)}</b></span>`).join('')}</div>`;
   const artwork=()=>`<span class="shopArt" aria-hidden="true">${I('wing')}${I('wing')}${I('chest')}${I('gem')}${I('coin')}${I('coin')}${I('star')}</span>`;
   const chapterName=o=>ACORN_TABLES.campaign.stages[o.stage-1].name;
-  function pack(){
-    const o=shop.chapters[chapterIndex],state=reason(o,shownDay);
-    return B('offerPreview',`<span class="shopRibbon">章節禮包</span>${artwork()}
+  function packCard(o,side=0){
+    const state=reason(o,shownDay),label=state||cost(o)+'　限購一次';
+    const cls='shopPrice'+(state?' unavailable':'');
+    const text=(state.endsWith('解鎖')?I('lock'):'')+label;
+    return `<div class="shopFeature shopStage${o.stage}"${side?' inert aria-hidden="true" style="left:'+side*100+'%"':''}>
+      <span class="shopRibbon">章節禮包</span>${artwork()}
       <span class="shopFeatureText"><span class="shopChapter">第 ${o.stage} 章　${chapterName(o)}</span>
         <strong>${o.name}</strong>${loot(o)}
-        <span class="shopPrice">${state||cost(o)+'　限購一次'}</span></span>`,
-      'shopFeature shopStage'+o.stage,o.name+'，'+(state||nt(o.price))+'，查看禮包')+
-      `<div class="shopDots">${B('packStep:1','‹','','下一份禮包',chapterIndex>=shop.chapters.length-1)}
-        ${shop.chapters.map((_,i)=>'<i class="'+(i===chapterIndex?'on':'')+'"></i>').join('')}
-        ${B('packStep:-1','›','','上一份禮包',!chapterIndex)}</div>`;
+        ${side?'<span class="'+cls+'">'+text+'</span>':B('offerPreview',text,cls,'查看第 '+o.stage+' 章'+o.name+'，'+label)}
+      </span></div>`;
   }
-  function packStep(step){
-    if(!isShop()||!shop.chapters[chapterIndex+step])return;
-    chapterIndex+=step;
-    root.querySelector('.shopCarousel').innerHTML=pack();
+  function pack(){
+    return `<div class="shopRail">${packCard(shop.chapters[chapterIndex])}</div>
+      <div class="shopDots" aria-hidden="true">${shop.chapters.map((_,i)=>'<i class="'+(i===chapterIndex?'on':'')+'"></i>').join('')}</div>`;
+  }
+  // 右滑時下一章從左邊進場。滑動中的相鄰卡片只供顯示，沒有交易入口。
+  function neighbor(rail,step){
+    const next=shop.chapters[chapterIndex+step];
+    if(rail.dataset.step===String(step))return;
+    rail.dataset.step=step;
+    rail.querySelector('[inert]')?.remove();
+    if(next&&step)rail.insertAdjacentHTML('beforeend',packCard(next,-step));
+  }
+  function settlePack(carousel,step,offset){
+    if(step&&shop.chapters[chapterIndex+step]){
+      chapterIndex+=step;
+      carousel.innerHTML=pack();
+      offset-=step;
+    }
+    const rail=carousel.querySelector('.shopRail');
+    rail.style.transform='';
+    if(!offset||matchMedia('(prefers-reduced-motion: reduce)').matches)return neighbor(rail,0);
+    neighbor(rail,Math.sign(offset));
+    const slide=rail.animate([{transform:'translateX('+offset*100+'%)'},{transform:'translateX(0)'}],
+      {duration:180,easing:'ease-out'});
+    slide.onfinish=()=>neighbor(rail,0);
   }
   const countdown=(p,free=false)=>`<time data-reset="${p}"${free?' data-free="1"':''}></time>`;
   // 距離下次每日、每週一或每月一日午夜重置的時間。任務頁共用。
@@ -102,7 +123,7 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,compactNumber=
       const [[k]]=gifts(o),state=reason(o,shownDay);
       return B('supplyBuy:'+i,icon(k)+'<b>'+o.name+'</b><span>'+(state||cost(o))+'</span>','supplyTile','',!!state);
     }).join('');
-    return `<div class="shopCarousel">${pack()}</div><div class="shopHeading dailyAnchor">
+    return `<div class="shopCarousel" role="group" aria-label="章節禮包" aria-live="polite">${pack()}</div><div class="shopHeading dailyAnchor">
       <b>每日商店</b>${countdown('day')}</div>
       <div class="shopShelf">${rows}</div><div class="shopSupplies">${supplies}</div>`;
   }
@@ -188,10 +209,24 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,compactNumber=
   // 垂直清單保留瀏覽器原生觸控慣性。只有章節卡接管水平手勢，滑鼠補做縱向拖曳。
   function gestures(){
     let drag=null,block=false;
+    const carousel=scroll.querySelector('.shopCarousel');
+    carousel.addEventListener('keydown',e=>{
+      if(drag||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+      e.preventDefault();
+      const step=e.key==='ArrowRight'?1:-1;
+      if(!shop.chapters[chapterIndex+step])return;
+      settlePack(carousel,step,0);
+      carousel.querySelector('button').focus({preventScroll:true});
+    });
     scroll.addEventListener('pointerdown',e=>{
       if(!e.isPrimary||e.button!==0)return;
       block=false;
-      drag={x:e.clientX,y:e.clientY,id:e.pointerId,top:scroll.scrollTop,card:e.target.closest('.shopFeature')};
+      const rail=carousel.contains(e.target)?carousel.querySelector('.shopRail'):null;
+      if(rail){
+        for(const a of rail.getAnimations())a.cancel();
+        neighbor(rail,0);
+      }
+      drag={x:e.clientX,y:e.clientY,id:e.pointerId,top:scroll.scrollTop,rail,offset:0};
     });
     scroll.addEventListener('pointermove',e=>{
       if(drag?.id!==e.pointerId)return;
@@ -199,18 +234,23 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,compactNumber=
       if(!drag.axis){
         if(Math.hypot(dx,dy)<7)return;
         block=true;
-        drag.axis=drag.card&&Math.abs(dx)>Math.abs(dy)*1.2?'x':'y';
+        drag.axis=drag.rail&&Math.abs(dx)>Math.abs(dy)*1.2?'x':'y';
         // 觸控已由起點隱式捕捉，轉交給清單會先觸發子元素 lostpointercapture。
         if(e.pointerType!=='touch')scroll.setPointerCapture(e.pointerId);
       }
-      if(drag.axis==='x')drag.card.style.translate=Math.max(-55,Math.min(55,dx*.45))+'px 0';
+      if(drag.axis==='x'){
+        const step=Math.sign(dx),fraction=dx/drag.rail.getBoundingClientRect().width;
+        neighbor(drag.rail,step);
+        const limit=shop.chapters[chapterIndex+step]?1:.075;
+        drag.offset=Math.max(-limit,Math.min(limit,fraction));
+        drag.rail.style.transform='translateX('+drag.offset*100+'%)';
+      }
       else if(e.pointerType!=='touch')scroll.scrollTop=drag.top-dy;
     });
     function end(e){
       if(drag?.id!==e.pointerId||(e.type==='lostpointercapture'&&e.target!==scroll))return;
       const dx=e.clientX-drag.x;
-      if(drag.card)drag.card.style.translate='';
-      if(e.type==='pointerup'&&drag.axis==='x'&&Math.abs(dx)>30)packStep(Math.sign(dx));
+      if(drag.axis==='x')settlePack(carousel,e.type==='pointerup'&&Math.abs(dx)>30?Math.sign(dx):0,drag.offset);
       drag=null;
     }
     for(const type of ['pointercancel','pointerup','lostpointercapture'])scroll.addEventListener(type,end);
@@ -516,7 +556,7 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,compactNumber=
     }
     if(page==='activities'&&shownDay!==(selectedActivity===1?towerTickets().day:platform.clock.day()))activityTab(selectedActivity);
   }
-  return {store,shopTab,resetLeft,commands:{shopTab,packStep,periodTab,walletTab,confirmShop,
+  return {store,shopTab,resetLeft,commands:{shopTab,periodTab,walletTab,confirmShop,
     offerPreview(){openOrder(shop.chapters[chapterIndex],0)},
     buy(i){openOrder(shop.daily[i],0)},
     supplyBuy(i){const o=shop.supplies[i];openOrder(o,o?.id===shop.freeKeyId?1:0)},

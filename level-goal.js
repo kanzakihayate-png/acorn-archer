@@ -4,14 +4,12 @@ window.createLevelGoal=function({data,lv,I,medal,dialog,btn,notice,play,taskEven
   const ledger=window.OfferLedger,shard=506,amount=5;
   const goals=[5,9,11,14,18,21,24,26,28,30].map((level,i)=>({level,key:'levelGoal:'+(360001+i)}));
   const total=goals.length*amount;
-  // 功能 123 的 3|0 暫依普通第 3 章開放，不跟隨目前正在瀏覽的章節。
-  const unlocked=()=>data.clears.some(k=>/^\d+N$/.test(k)&&parseInt(k,10)>=2);
   function progress(){
     const {taken}=ledger.state(data),current=lv();
     return goals.map(({level,key})=>({level,key,current,status:taken[key]?'claimed':current>=level?'ready':'locked'}));
   }
   const ready=row=>row.status==='ready';
-  const entry=()=>unlocked()?medal('levelGoal','holly','衝級福利',progress().some(ready)):'';
+  const entry=()=>medal('levelGoal','holly','衝級福利',progress().some(ready));
   function row({level,current,status}){
     const n=Math.min(level,current),label={claimed:'已領取',ready:'可領取',locked:'未達成'}[status];
     return `<div class="goalRow" data-level="${level}" data-status="${status}">
@@ -24,7 +22,6 @@ window.createLevelGoal=function({data,lv,I,medal,dialog,btn,notice,play,taskEven
     </div>`;
   }
   function open(){
-    if(!unlocked())return;
     const rows=progress(),taken=rows.filter(r=>r.status==='claimed').length*amount;
     dialog('level-goal','衝級福利',`
       <div class="goalBanner">
@@ -41,7 +38,6 @@ window.createLevelGoal=function({data,lv,I,medal,dialog,btn,notice,play,taskEven
     list.scrollTop=focus.offsetTop-list.firstElementChild.offsetTop-focus.offsetHeight-4;
   }
   function claim(){
-    if(!unlocked())return;
     const pending=progress().filter(ready);
     if(!pending.length)return;
     const count=pending.length*amount;
