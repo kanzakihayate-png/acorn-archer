@@ -90,18 +90,143 @@ function bench(){
       '兩個開關不進續玩存檔。用過工具的那一局照常結算，戰局記錄會標示。清單是這一關的，換關後再點一次「工具」更新。</p>':
       '<p class="qaEmpty">無敵、敵人停手、清場、生成、升一級、學會要進入戰鬥後才出現。</p>');
 }
+// 快捷工具只保存測試人員的選擇。實際帳號變動一律經過 edit。
+const {equipment,campaign:{stages}}=ACORN_TABLES;
+const {runeDrops,energy}=ACORN_OPERATIONS;
+const runes=[...RuneInventory.catalog].filter(([,r])=>!r.legacy);
+const supplies=[
+  // 欄位、名稱、圖示、單次增加量、一鍵補給目標
+  ['gold','金幣','coin',10000,100000],['gems','寶石','gem',1000,10000],['energy','體力','bolt',energy.cap,energy.cap],
+  ['keys','寶箱鑰匙','crateKey',10,100],['dewKeys','晨露鑰匙','dewKey',10,100],['duskKeys','暮星鑰匙','duskKey',10,100],
+  ['wishStones','祈願石','star',10,100],['signItem125','遺跡鏟','shovel',5,50],['scrolls','強化卷軸','scroll',100,1000],
+  ['potions','復活藥水','potion',10,30],['aurora','極光晶','aurora',1000,10000]
+];
+const itemNames=new Map([...supplies.map(([key,name])=>[key,name]),...Object.entries(L.host.signNames)]);
+const wallet=(d,k)=>Object.hasOwn(L.host.signNames,k)?d.signItems:d;
+const held=(d,k)=>wallet(d,k)[k]??0;
+function grant(d,k,value){
+  wallet(d,k)[k]=value;
+  if(k==='energy')d.regen=Date.now();
+}
+const groups=[['items','道具','bag'],['stage','通關','map'],['gear','裝備','bow'],['rune','符文','ruinKey']];
+let group='items';
+const picks={item:'gold',amount:'100',chapter:'1',mode:'N',stars:'3',slot:'0',grade:String(equipment.grades.length-1),
+  copies:'1',rune:runes[0][0],runeGrade:'0'};
+const icon=k=>ARTICONS[k]||'';
+const number=n=>n.toLocaleString('en-US');
+const pick=(id,label,options)=>`<select data-pick="${id}" aria-label="${label}">${options.map(([key,name])=>
+  `<option value="${esc(key)}"${String(key)===picks[id]?' selected':''}>${esc(name)}</option>`).join('')}</select>`;
+const countInput=(id,max)=>`<input type="number" data-pick="${id}" aria-label="數量" min="1" max="${max}" step="1" value="${esc(picks[id])}">`;
+const indexed=list=>list.map((name,i)=>[i,name]);
+function quickBody(data){
+  if(group==='items'){
+    const tiles=supplies.slice(0,9).map(([k,name,art,amount])=>
+      `<button data-do="give:${k}" title="${name}，持有 ${number(held(data,k))}">${icon(art)}<span>${name}<b>+${number(amount)}</b></span></button>`).join('');
+    return `<div class="qaTiles">${tiles}</div><div class="qaRow">
+      ${pick('item','指定道具',[...itemNames].map(([k,name])=>[k,name+'（'+number(held(data,k))+'）']))}
+      ${countInput('amount',99999999)}<button data-do="give">給予</button></div>`;
+  }
+  if(group==='stage'){
+    const options=stages.map(({id,name})=>[id,'第 '+id+' 章　'+name]);
+    return `<div class="qaRow">${pick('chapter','主線章節',options)}${pick('mode','難度',[['N','普通'],['H','困難']])}</div>
+      <div class="qaRow">${pick('stars','通關星數',indexed(['0 星','1 星','2 星','3 星']))}
+      <button data-do="pass">只通這章</button><button data-do="through">通關至此</button></div>
+      <small>通關至困難會一併補齊普通。保留較高星數，獎勵留待手動領取。</small>`;
+  }
+  if(group==='gear'){
+    return `<div class="qaRow">${pick('slot','裝備部位',indexed(equipment.slots.map(s=>s.name)))}
+      ${pick('grade','裝備品質',indexed(equipment.grades))}</div>
+      <div class="qaRow">${countInput('copies',99)}<button data-do="gearBag">放入背包</button>
+      <button data-do="gearWear">取得並穿上</button></div>
+      <div class="qaRow"><button data-do="gearSet">穿上整套</button><small>整套每部位 1 件，舊裝留在背包。</small></div>`;
+  }
+  const options=runes.map(([id,r])=>[id,runeDrops.pools[r.type].name+' · '+r.name]);
+  return `<div class="qaRow">${pick('rune','指定符文',options)}${pick('runeGrade','符文品質',indexed(runeDrops.grades))}</div>
+    <div class="qaRow"><button data-do="runeBag">取得符文</button><button data-do="runeKit">符文＋5 把遺跡鏟</button></div>
+    <small>已持有 ${data.runeBag.length} 枚。取得首枚後可進入符文遺跡。</small>`;
+}
+function quickPanel(data){
+  const tabs=groups.map(([id,label,art])=>`<button data-quick="${id}" aria-pressed="${group===id}">${icon(art)}${label}</button>`).join('');
+  return `<section class="qaQuick"><div class="qaActions">
+    <button data-do="supply" title="${supplies.map(([,name,,,target])=>name+' '+number(target)).join('、')}">一鍵補給</button>
+    <button data-do="unlock" title="普通與困難全部通關，保留原有星數">全章通關</button>
+    <button data-do="gearMax" title="穿上最高品質裝備並強化至滿階">滿階套裝</button></div>
+    <div class="qaTabs">${tabs}</div>${quickBody(data)}</section>`;
+}
+function passChapter(d,map,mode,stars){
+  const key=map.id+mode,limit=map.mode==='timed'?map.time:map.count;
+  if(!d.clears.includes(key))d.clears.push(key);
+  d.bestProgress[key]=Math.max(d.bestProgress[key]||0,limit);
+  d.milestones[key]=Math.max(d.milestones[key]||0,Math.floor(limit/L.host.progressStep(map)));
+  d.stars[key]=Math.max(d.stars[key]||0,stars);
+}
+function quickAction(what){
+  if(L.host.busy()){message='戰鬥中無法修改帳號';return}
+  if(what==='supply'){
+    const missing=supplies.filter(([k,,,,target])=>held(L.host.data,k)<target);
+    if(!missing.length){message='已完成：所有補給都已足夠';return}
+    return edit('補足 '+missing.length+' 種道具',d=>{
+      for(const [k,,,,target] of missing)grant(d,k,target);
+    });
+  }
+  if(what==='give'||what.startsWith('give:')){
+    const tile=supplies.find(([k])=>what==='give:'+k);
+    const key=tile?tile[0]:picks.item,amount=tile?tile[3]:Number(picks.amount);
+    const next=held(L.host.data,key)+amount;
+    if(!itemNames.has(key)||!Number.isSafeInteger(amount)||amount<1||amount>99999999||!Number.isSafeInteger(next)){
+      message='請輸入 1 至 99,999,999 的整數，總量不可超出上限';return;
+    }
+    return edit(itemNames.get(key)+' +'+number(amount)+'，現有 '+number(next),d=>grant(d,key,next));
+  }
+  if(['pass','through','unlock'].includes(what)){
+    const all=what==='unlock',single=what==='pass',chapter=Number(picks.chapter);
+    const stars=all?0:Number(picks.stars),hard=picks.mode==='H';
+    const maps=stages.filter(m=>all||(single?m.id===chapter:m.id<=chapter));
+    const modes=all||hard&&!single?'NH':picks.mode;
+    const label=all?'解鎖全部章節':(single?'通關':'通關至')+(hard?'困難':'普通')+'第 '+chapter+' 章 · '+stars+' 星';
+    return edit(label,d=>{
+      for(const map of maps)for(const mode of modes)passChapter(d,map,mode,stars);
+    });
+  }
+  if(what==='gearMax')return edit('穿上滿階套裝',d=>{
+    const grade=equipment.grades.length-1;
+    equipment.slots.forEach((_,slot)=>{
+      const owned=d.gearItems.find(item=>item.slot===slot&&item.grade===grade);
+      if(owned)GrowthMath.wearGear(d,owned);
+      else GrowthMath.receiveGear(d,slot,grade,'qa',true);
+      d.gear[slot]=GrowthMath.forgeCosts.length;
+    });
+  });
+  if(['gearBag','gearWear','gearSet'].includes(what)){
+    const slot=Number(picks.slot),grade=Number(picks.grade),set=what==='gearSet',wear=what!=='gearBag';
+    const copies=set?1:Number(picks.copies);
+    if(!Number.isInteger(copies)||copies<1||copies>99){message='裝備數量請填 1 至 99 的整數';return}
+    const label=equipment.grades[grade]+(set?'整套':equipment.slots[slot].name+' × '+copies);
+    return edit((wear?'取得並穿上 ':'取得 ')+label,d=>{
+      const slots=set?equipment.slots.map((_,i)=>i):[slot];
+      for(const i of slots)for(let j=0;j<copies;j++)GrowthMath.receiveGear(d,i,grade,'qa',wear&&j===0);
+    });
+  }
+  if(what==='runeBag'||what==='runeKit'){
+    const id=picks.rune,grade=Number(picks.runeGrade),kit=what==='runeKit';
+    return edit('取得 '+runeDrops.grades[grade]+RuneInventory.catalog.get(id).name+(kit?' 和 5 把遺跡鏟':''),d=>{
+      RuneInventory.receive(d,id,grade,'qa');
+      if(kit)grant(d,'signItem125',held(d,'signItem125')+5);
+    });
+  }
+}
 function tools(){
   const {data}=L.host,chosen=root.querySelector('[data-field]')?.value,amount=root.querySelector('[data-amount]')?.value??'100';
   const options=Object.keys(data).filter(k=>Number.isSafeInteger(data[k])&&!locked.has(k)).sort()
     .map(k=>'<option value="'+k+'"'+(k===(chosen||'gold')?' selected':'')+'>'+k+'（'+data[k]+'）</option>').join('');
-  return bench()+'<h4>改存檔數值</h4><div class="qaRow"><select data-field aria-label="欄位">'+options+'</select>'+
+  const status=message?(message.startsWith('已完成')?'qaDone':'qaWarn'):'qaEmpty';
+  const feedback='<p class="qaFeedback '+status+'" role="status">'+esc(message||(L.host.busy()?'戰鬥中暫停帳號修改':'快捷操作會寫入目前存檔，並返回大廳。'))+'</p>';
+  return feedback+(L.host.busy()?'':quickPanel(data))+bench()+'<h4>改存檔數值</h4><div class="qaRow"><select data-field aria-label="欄位">'+options+'</select>'+
     '<input type="number" data-amount step="1" value="'+esc(amount)+'" aria-label="數量"><button data-do="add">加上</button><button data-do="set">設為</button></div>'+
     '<p class="qaEmpty">列出存檔最上層的整數欄位，括號內是目前的值。結果不會低於 0。改完回到大廳，並以來源 qa 記進帳本。戰鬥中不能改。</p>'+
-    '<h4>進度</h4><div class="qaRow"><button data-do="unlock">解鎖全部章節與困難</button></div>'+
     '<h4>存檔</h4><div class="qaRow"><button data-do="saveOut">下載存檔</button><button data-do="saveIn">匯入存檔</button><button data-do="reset">重置存檔</button></div>'+
     '<p class="qaEmpty">匯入與重置會先下載目前的存檔當備份，再重新載入頁面。瀏覽器裡另留最早被取代的那一份（'+esc(spare())+'），還原或刪除後才會再留新的。戰鬥中不能用。</p>'+
-    (localStorage.getItem(spare())===null?'':'<div class="qaRow"><span>留有 '+esc((localStorage.getItem(spare()+'-at')||'時間不明').replace('T',' ').slice(0,19))+'（UTC）的備份</span><button data-do="spareBack">還原備份</button><button data-do="spareDrop">刪除備份</button></div>')+
-    (message?'<p class="'+(message.startsWith('已完成')?'qaDone':'qaWarn')+'" role="status">'+esc(message)+'</p>':'');
+    (localStorage.getItem(spare())===null?'':'<div class="qaRow"><span>留有 '+esc((localStorage.getItem(spare()+'-at')||'時間不明').replace('T',' ').slice(0,19))+'（UTC）的備份</span><button data-do="spareBack">還原備份</button><button data-do="spareDrop">刪除備份</button></div>');
 }
 // 把存檔換成 text 再重新載入，null 表示刪除。備份或寫入失敗時原本的存檔不動。
 // restoring 是把瀏覽器裡留的那份換回來：目前的存檔只下載，換成功後清掉那一份。
@@ -137,11 +262,7 @@ function act(what){
       // 體力從現在起算回復，否則會被舊的起算時間立刻補回來。
       if(field==='energy')draft.regen=Date.now();
     });
-  }else if(what==='unlock')edit('解鎖全部章節',draft=>{
-    for(const stage of ACORN_TABLES.campaign.stages)for(const mode of 'NH')
-      if(!draft.clears.includes(stage.id+mode))draft.clears.push(stage.id+mode);
-  });
-  else if(what==='saveOut')backup();
+  }else if(what==='saveOut')backup();
   else if(what==='seed'){
     const text=root.querySelector('[data-seed]').value.trim(),seed=Number(text);
     if(!text)L.nextSeed=undefined;
@@ -166,7 +287,8 @@ function act(what){
       else replace(kept,true);
     }
   }
-  else if(what==='reset'&&confirm('刪除這個瀏覽器裡的橡果存檔並重新載入？目前的存檔會先下載備份。'))replace(null);
+  else if(what==='reset'){if(confirm('刪除這個瀏覽器裡的橡果存檔並重新載入？目前的存檔會先下載備份。'))replace(null)}
+  else quickAction(what);
 }
 async function load(file){
   if(L.host.busy()){message='戰鬥中不能匯入或重置，請先回大廳。';shown='';dirty=true;render();return}
@@ -227,7 +349,7 @@ function render(){
   if(!root||root.hidden||!dirty)return;
   dirty=false;
   // 工具分頁有正在輸入的欄位，只有切換分頁或執行動作後才重畫。
-  if(tab==='tools'&&shown==='tools')return;
+  if(tab==='tools'&&shown==='tools'&&!!root.querySelector('.qaQuick')===!L.host.busy())return;
   const body=root.querySelector('.qaBody'),top=body.scrollTop;
   for(const b of root.querySelectorAll('[data-tab]'))b.classList.toggle('on',b.dataset.tab===tab);
   body.innerHTML=tab==='summary'?summary():tab==='tools'?tools():(tab==='loot'?lootStats():'')+rows(tab);
@@ -267,7 +389,28 @@ function build(){
   #qa .qaRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
   #qa select,#qa input[type=number]{font:inherit;color:inherit;background:#0e0c0a;border:1px solid #4a4037;border-radius:4px;padding:3px 6px}
   #qa select{flex:1;min-width:150px}
-  #qa input[type=number]{width:96px}`;
+  #qa input[type=number]{width:96px}
+  #qa .qaFeedback{position:sticky;top:0;z-index:2;padding:5px 3px;background:#15120f;min-height:28px;margin:0;overflow-wrap:anywhere}
+  #qa .qaQuick{display:grid;gap:9px;padding:9px;background:#241f1a;border:1px solid #504235;border-radius:9px;font-family:var(--print)}
+  #qa .qaQuick button{border-radius:6px;min-height:32px;padding:4px 7px;font-weight:700}
+  #qa .qaQuick .icon{width:21px;height:21px}
+  #qa .qaActions,#qa .qaTiles,#qa .qaTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  #qa .qaActions button{color:#ffe1a4;background:#503820;border-color:#866036}
+  #qa .qaTabs{grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #4a4037;gap:2px}
+  #qa .qaTabs button{gap:3px;padding:3px 0 6px;background:transparent;border:0;border-radius:0;color:#c3b7a7}
+  #qa .qaTabs [aria-pressed=true]{color:#ffcf77;box-shadow:0 2px #f2b34c}
+  #qa .qaTiles button{justify-content:flex-start;gap:5px;text-align:left;line-height:1.35;background:#302922;padding:5px}
+  #qa .qaTiles .icon{width:25px;height:25px}
+  #qa .qaTiles b{display:block;color:#ffcf77;font-variant-numeric:tabular-nums}
+  #qa .qaQuick .qaRow button{background:#235446;border-color:#478f71}
+  #qa .qaQuick button:hover{filter:brightness(1.25)}
+  #qa .qaQuick select{flex:1 1 0;min-width:0}
+  #qa .qaQuick select:first-child{flex:1.65}
+  #qa .qaQuick input,#qa .qaQuick select{height:32px}
+  #qa .qaQuick input[type=number]{width:73px}
+  #qa .qaQuick small{font-size:12px;color:#c5b69f}
+  #qa .qaQuick .qaRow small{flex:1}
+  #qa .qaQuick button:focus-visible{outline:2px solid #ffcf77;outline-offset:0}`;
   root=document.createElement('aside');
   root.id='qa';
   root.setAttribute('aria-label','驗收記錄');
@@ -281,14 +424,18 @@ function build(){
     if(root.contains(held)&&!held.matches('input:not([type=checkbox]),select'))held.blur();
     const b=e.target.closest('button');
     if(!b)return;
-    if(b.dataset.tab){tab=b.dataset.tab;message=''}
+    if(b.dataset.tab){tab=b.dataset.tab;message='';root.querySelector('.qaBody').scrollTop=0}
+    else if(b.dataset.quick){group=b.dataset.quick;message='';root.querySelector('.qaBody').scrollTop=0}
     else if(b.dataset.do==='export')return download();
     else if(b.dataset.do==='wipe'){L.clear();open.clear()}
     else if(b.dataset.do==='close')return toggle();
     else act(b.dataset.do);
     shown='';dirty=true;render();
   });
-  root.addEventListener('input',e=>{if(e.target.type==='search'){filter=e.target.value.trim();dirty=true;render()}});
+  root.addEventListener('input',e=>{
+    if(e.target.type==='search'){filter=e.target.value.trim();dirty=true;render()}
+    if(e.target.dataset.pick)picks[e.target.dataset.pick]=e.target.value;
+  });
   root.addEventListener('change',e=>{
     const ch=e.target.dataset.channel;
     if(ch){L.toggle(ch,e.target.checked);dirty=true;render()}
@@ -308,9 +455,12 @@ function build(){
 function toggle(){
   if(!root)build();
   else root.hidden=!root.hidden;
+  if(!root.hidden)shown='';
   dirty=true;render();
 }
 addEventListener('keydown',e=>{if(e.key==='F2'&&!e.repeat){e.preventDefault();toggle()}});
-if(new URLSearchParams(location.search).has('qa'))toggle();
+const requested=new URLSearchParams(location.search).get('qa');
+if(requested==='tools')tab='tools';
+if(requested!==null)toggle();
 window.AcornQA={toggle};
 })();

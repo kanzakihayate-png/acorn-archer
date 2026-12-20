@@ -80,8 +80,8 @@
     line('M30 32V55',hi,2.2)+path('M24 30H40V36H24Z',rim,2.6)+
     oval(32,18,16,15,rim,3.4)+oval(32,18,12,11,metal,2)+seal+
     line('M19 16Q20 9 28 7',hi,2.3)+gleam(44,11,5));
-  art.dewKey=keyArt(sky,pine,path('M32 9Q45 24 32 26Q19 24 32 9Z',hi,2.1));
   art.crateKey=keyArt(gold,orange,path('M32 11L40 18L32 26L24 18Z',mint,2.2));
+  art.dewKey=keyArt(sky,pine,path('M32 9Q45 24 32 26Q19 24 32 9Z',hi,2.1));
   art.duskKey=keyArt('#b190ff','#66347c',mini(32,18,9,sun,2.2));
   art.chest=rot(-4,
     path('M5 30V21Q6 10 17 10H47Q58 11 59 22V50Q59 55 54 55H10Q5 55 5 51Z',wood,3.6)+
@@ -93,6 +93,21 @@
     path('M23 27Q23 24 26 24H37Q40 24 40 27V37Q40 42 32 43Q23 43 23 37Z',sun,2.7)+
     dot(31.5,31,3.1)+paint('M30 32H33L34.5 38H28Z',ink)+
     line('M24 15L33 15',paper,2.4)+dot(15,48,1.5)+dot(47,48,1.5)+gleam(53,12,9));
+  // 工坊揭曉，掀蓋後的橡木箱與葉形鎖扣。
+  art.openChest=oval(32,58,30,4,'#10192a66',0)+
+    path('M9 31L6 14Q5 8 12 7L51 5Q57 5 57 11L55 31Z',gold,2.6)+
+    path('M12 29L10 14Q10 11 14 11L50 9Q53 9 53 12L52 29Z',brown,1.8)+
+    paint('M13 25L14 15L49 13L50 25Z',orange)+
+    path('M3 32L9 24H55L61 32L57 55Q57 58 53 58H11Q7 58 7 54Z',wood,2.8)+
+    path('M4 32L10 24H54L60 32Z',sun,1.7)+
+    paint('M10 30Q13 24 19 26Q20 20 26 21Q32 17 38 20Q44 19 47 25Q54 25 56 30Z',paper)+
+    paint('M11 31L5 14L23 25L21 4L32 22L42 2L41 23L58 13L53 31Z','#fffbb0cb')+
+    line('M8 46H57M9 54H56',brown,1.6)+
+    path('M9 36H16L18 57H11ZM48 36H55L53 57H46Z',gold,1.8)+
+    path('M3 32H61V39H3Z',gold,2.2)+line('M6 34H58',hi,1.5)+
+    path('M32 29L42 33L41 45L32 51L23 45L22 33Z',sun,2.1)+
+    path('M32 33L38 38L32 46L26 38Z',mint,1.6)+line('M29 38L32 35',hi,1.5)+
+    gleam(17,17,8)+gleam(46,10,6)+gleam(54,28,5);
   art.trophy=rot(6,
     path('M18 13H5Q3 34 25 36V29Q13 29 12 19H17ZM46 13H59Q61 34 39 36V29Q51 29 52 19H47Z',gold,3)+
     path('M28 36Q31 47 20 49L20 53H44V49Q34 46 36 36Z',gold)+

@@ -10,14 +10,20 @@
     speedPct:'攻速',movePct:'移速',critPct:'暴擊率',critDmgPct:'暴擊傷害',dodgePct:'閃避率',heal:'升級回血',flatGuard:'固定減傷'
   };
   const rarities=['','普通','稀有','史詩'];
-  const gradeRates=book.gradeWeights.map((w,i)=>rarities[i+1]+' '+w/100+'%').reverse().join('　');
+  const gradeRates=book.gradeWeights.map((w,i)=>
+    `<span class="talent-grade${i+1}">${rarities[i+1]} <b>${w/100}%</b></span>`).reverse().join('');
   // 逐星表記錄該星的總加成。沒有逐星表的卡，沿用每星固定增量。
   function cardValue(card,rank){
     const stars=bounded(rank,card.cap);
     return stars===0?0:card.values?card.values[stars-1]:card.step*stars;
   }
-  const deck=book.cards.map(card=>({...card,effect:rank=>effects[card.stat]+' +'+cardValue(card,rank)+
-    (card.stat.endsWith('Pct')?'%':card.cap===1?' 次':'')}));
+  const talentUnit=stat=>stat.endsWith('Pct')?'%':stat==='opening'||stat==='rerolls'?' 次':'';
+  const deck=book.cards.map(card=>({...card,effect:rank=>effects[card.stat]+' +'+cardValue(card,rank)+talentUnit(card.stat)}));
+  function talentBonuses(ranks){
+    const bonuses=Object.fromEntries(Object.keys(effects).map(id=>[id,0]));
+    deck.forEach((card,i)=>{bonuses[card.stat]+=cardValue(card,ranks[i])});
+    return bonuses;
+  }
   const drawCosts=book.draws.map(r=>r.gold),drawLevels=book.draws.map(r=>r.level);
   const bounded=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isFinite(n)?Math.max(0,Math.min(max,Math.floor(n))):0;
   const total=a=>a.reduce((sum,n)=>sum+n,0);
@@ -41,7 +47,7 @@
     for(const item of gearItems){
       if(!item||!Number.isSafeInteger(item.id)||item.id<1||item.id>=gearNext||byId.has(item.id)||
         !Number.isInteger(item.slot)||!slots[item.slot]||!Number.isInteger(item.grade)||!grades[item.grade]||
-        !['legacy','drop','crate','smith'].includes(item.source)||
+        !['legacy','drop','crate','smith','qa'].includes(item.source)||
         item.pool!==undefined&&(item.source!=='crate'||typeof item.pool!=='string'))return false;
       byId.set(item.id,item);owned.add(item.slot);
     }
@@ -74,10 +80,7 @@
       gear[stat]+=piece.amount-piece.base;
       pct[stat]+=piece.bonusPct;
     });
-    // 存檔依卡片索引保存星數，同類型天賦的每星效果可累加。
-    const cards=Object.fromEntries(Object.keys(effects).map(id=>[id,0]));
-    deck.forEach((card,i)=>{cards[card.stat]+=cardValue(card,d.talent[i])});
-    const {atk,hp,goldPct,...combat}=cards,talent={atk,hp};
+    const {atk,hp,goldPct,...combat}=talentBonuses(d.talent),talent={atk,hp};
     const seals=window.SealMath?.bonus(data??{})||{atk:0,hp:0};
     const relic=window.RelicMath?.bonus(data??{})||{atk:0,hp:0,atkPct:0,hpPct:0,special:{}};
     const parts={base:{...initial},gear,quality,talent,seals,relics:{atk:relic.atk,hp:relic.hp}};
@@ -127,7 +130,17 @@
     const streak=bounded(data.sideStreaks?.[pool.id],pool.pity);
     return {free:!blocked&&!claims.some(id=>id.startsWith(prefix)),streak,blocked};
   }
-  window.GrowthMath={stats,progress,pieceStats,maxed,drawInfo,rollTalent,rareChance,validGear,cardValue,sideState,
+  function wear(draft,item){
+    draft.gearWorn[item.slot]=item.id;
+    draft.quality[item.slot]=item.grade;
+  }
+  function receive(draft,slot,grade,source,equip){
+    const item={id:draft.gearNext++,slot,grade,source};
+    draft.gearItems.push(item);
+    if(equip)wear(draft,item);
+    return item;
+  }
+  window.GrowthMath={stats,progress,pieceStats,maxed,drawInfo,rollTalent,rareChance,validGear,cardValue,sideState,receiveGear:receive,wearGear:wear,
     forgeCosts,drawCosts,drawLevels,cardCaps:deck.map(c=>c.cap),cardLevels:deck.map(c=>c.level)};
 
   // 補購後只更新餘額並重畫上一批結果，不重播也不再派獎。
@@ -177,7 +190,7 @@
     last.addEventListener('cancel',finish);
   };
 
-  window.createGrowth=({loadout=v=>v,data,save,I,B,btn,badge=()=>'',smithReady,bookTabs=()=>'',dialog,notice,play,home,lv,fmt,money,
+  window.createGrowth=({loadout=v=>v,loadoutSources=()=>({runes:[]}),activeRelics=()=>({}),data,save,I,B,btn,badge=()=>'',smithReady,bookTabs=()=>'',dialog,notice,play,home,lv,fmt,money,
     isShop=()=>false,shopTab,pageId,shopDay=()=>new Date().toLocaleDateString('sv-SE'),shopWeek,shopClaim,shopTransact,
     commitChange=mutate=>{if(mutate(data)===false)return false;save();return true}})=>{
     Object.assign(data,read(data));
@@ -189,6 +202,7 @@
     const sorts=['品級 ↓','部位 ↑','等級 ↓'];
     // 對話框把原頁移至背景時，瀏覽器可能清空捲動值，先保存原頁的實際位置。
     let gearTop=0,talentTop=0;
+    const showDraw=window.createDrawPage({dialog,I,btn,fmt});
     const grid=()=>window.document?.querySelector?.('#overlay .gearHub .gro-grid');
     const rememberGear=()=>{gearTop=grid()?.scrollTop??gearTop};
     const talentGrid=()=>window.document?.querySelector?.('#overlay .talent-grid');
@@ -200,16 +214,6 @@
       const best=slots.map(()=>0);
       for(const item of inventory.gearItems)best[item.slot]=Math.max(best[item.slot],item.grade);
       return best;
-    }
-    function wear(draft,item){
-      draft.gearWorn[item.slot]=item.id;
-      draft.quality[item.slot]=item.grade;
-    }
-    function receive(draft,slot,grade,source,better){
-      const item={id:draft.gearNext++,slot,grade,source};
-      draft.gearItems.push(item);
-      if(better)wear(draft,item);
-      return item;
     }
     function settle(s,stage,hard,first){
       const kills=bounded(s.kills);
@@ -232,7 +236,7 @@
       if(s.win)data.keys++;
       return [item,paper?'卷軸 +'+paper:'',s.win?'鑰匙 +1':''].filter(Boolean).join(' · ');
     }
-    let keyQuote=null,keySerial=0;
+    let keyQuote=null,keySerial=0,lastCrate=null;
     // 抽取與機率表共用萬分比，避免浮點運算在分界或補數產生誤差。
     const crateWeight=pct=>Math.round(pct*100);
     const lowPct=pct=>(10000-crateWeight(pct))/100;
@@ -243,12 +247,12 @@
     const pityNote=()=>data.crateStreak===chest.pity?'下一箱保證'+grades[2]+'！':'距離保底最多 '+(chest.pity+1-data.crateStreak)+' 箱';
     function crate(){
       keyQuote=null;
-      dialog('supply','松果裝備箱',`<div class="prize">${I('chest')}</div>
-        <div class="lead">寶箱鑰匙 × ${data.keys}　·　每次開箱使用 1 把</div>
-        <div class="recipe"><b>${grades[1]} ${lowPct(chest.starPct)}%　${grades[2]} ${chest.starPct}%</b><small>連續 ${chest.pity} 次${grades[1]}，下次必出${grades[2]}。<br>若還有未達${grades[2]}的部位，${grades[2]}會優先補上。</small></div>
-        <p>${pityNote()}</p>
-        <small>每次戰役通關獲得 1 把鑰匙，首段寶箱另附 1 把。<br>重複裝備收進背包，可拆成 ${chest.duplicateScrolls} 張卷軸。</small>
-        ${btn('openCrate',data.keys?'打開寶箱':'補買鑰匙','green')}`,{close:'store',icon:'star'});
+      showDraw({id:'supply',kind:'supply',title:'橡果工坊',source:'裝備寶箱',close:'store',
+        rewards:`<div class="supplyChest">${I('wing')}${I('chest')}${I('wing')}</div>`,
+        detail:`<b>${pityNote()}</b><small>每次開箱使用 1 把鑰匙，持有 ${fmt(data.keys)} 把</small>
+          <small>戰役通關可獲得鑰匙，重複裝備會收入背包。</small>
+          ${btn('crateRates','查看機率','drawDismiss')}`,
+        choices:chest.drawCounts.map(n=>({action:'openCrate:'+n,n,label:'抽 '+n+' 次',icon:'crateKey',have:data.keys}))},false);
     }
     function rateTable(range,highPct,guaranteed){
       const rows=range.map((grade,index)=>{
@@ -265,22 +269,22 @@
         <small>重複裝備會收進背包，符合拆解條件時可換 ${chest.duplicateScrolls} 張卷軸。</small>
         ${btn(close,'返回裝備箱','green')}`,{close,icon:'chest',cls:'gro-sheet'});
     }
-    function offerKeys(n,shop){
-      const count=n-data.keys,cost=count*chest.keyPrice,short=cost-data.gems,close=crateBack(shop);
-      keyQuote={token:++keySerial,n,count,cost,shop,day:shopDay()};
+    function offerKeys(n,shop,repeat){
+      const count=n-data.keys,cost=count*chest.keyPrice,short=cost-data.gems,close=repeat?'resumeCrate':crateBack(shop);
+      keyQuote={token:++keySerial,n,count,cost,shop,repeat,day:shopDay()};
       dialog('key-buy','補買鑰匙',`<div class="keyOffer">
         <strong>${I('chest')} 寶箱鑰匙 × ${count}</strong>
         <p>開 ${n} 箱需要 ${n} 把，目前有 ${fmt(data.keys)} 把<br>每把 ${chest.keyPrice} 寶石，合計 ${fmt(cost)} 寶石</p>
         <b>${I('gem')}持有 ${fmt(data.gems)}　${short>0?'還差 '+fmt(short)+' 寶石':'購買後剩 '+fmt(-short)}</b>
-        <small>只買缺少的鑰匙，回到裝備箱後再開箱。</small>
+        <small>只補足鑰匙，購買後可自行${repeat?'再抽':'開箱'}。</small>
         <div class="pair">${btn(close,'取消')}${btn('keyBuy:'+keyQuote.token,'確認購買','green',short>0)}</div>
       </div>`,{close,icon:'gem'});
     }
     function keyBuy(token){
       if(!keyQuote||token!==keyQuote.token||pageId&&pageId()!=='key-buy')return;
-      const {n,count,cost,shop,day}=keyQuote;
+      const {n,count,cost,shop,day,repeat}=keyQuote;
       keyQuote=null;
-      const back=()=>shop?shopTab(1):crate();
+      const back=()=>repeat?resumeCrate():shop?shopTab(1):crate();
       if(day!==shopDay()||n-data.keys!==count||data.gems<cost){
         back();notice('報價已變動或寶石不足，請重新確認。');return;
       }
@@ -289,13 +293,18 @@
       }
       play('buy');back();notice('寶箱鑰匙 +'+count+'　寶石 −'+cost);
     }
-    function openCrate(n=1){
-      // 舊版的 openCrate 沒有數量，分派器會傳入 NaN。
-      if(Number.isNaN(n))n=1;
-      if(!chest.drawCounts.includes(n)||pageId&&!['store','supply'].includes(pageId()))return;
-      const shop=isShop(),close=crateBack(shop);
+    function resumeCrate(){
+      if(pageId?.()!=='key-buy'||!lastCrate)return;
       keyQuote=null;
-      if(data.keys<n)return offerKeys(n,shop);
+      crateResult(false);
+    }
+    function openCrate(n=1,repeat=false){
+      if(Number.isNaN(n)&&!repeat)n=1;
+      if(!chest.drawCounts.includes(n))return;
+      if(repeat?(!lastCrate||pageId?.()!=='supply-result'):pageId&&!['store','supply'].includes(pageId()))return;
+      const shop=repeat?lastCrate.shop:isShop();
+      keyQuote=null;
+      if(data.keys<n)return offerKeys(n,shop,repeat);
       const results=[],rows=[];
       if(!commitChange(draft=>{
         const best=bestGrades(draft);
@@ -315,19 +324,24 @@
       }))return;
       for(const row of rows)told('crate',row);
       play('coin');
-      // 同批先抽到的裝備可能已被後一件替換，依最終穿戴編號顯示去向。
+      lastCrate={results,shop};
+      crateResult(true);
+    }
+    function crateResult(animate){
+      const {results,shop}=lastCrate,n=results.length;
+      // 同批先抽到的裝備可能被後一件替換，以最終穿戴編號判斷去向。
       const cards=results.map(rewardCard).join('');
-      dialog('supply-result','寶箱開啟！',`<div class="crateResults${n===1?' single':''}" data-scroll>${cards}</div>
-        <p>使用 ${n} 把鑰匙，剩餘 ${fmt(data.keys)} 把</p>
-        <small>${pityNote()}　替換下來的裝備已收進背包。</small>
-        ${btn(close,'返回裝備箱','green')}`,{close,icon:'chest',cls:'gro-sheet'});
-      window.revealDraw('gear',I('chest'));
+      showDraw({id:'supply-result',kind:'gear',title:'寶箱開啟！',source:'橡果工坊',
+        rewards:`<div class="crateResults${n===1?' single':''}">${cards}</div>`,
+        detail:`<b>${pityNote()}</b><small>使用 ${n} 把鑰匙，持有 ${fmt(data.keys)} 把</small>`,
+        choices:chest.drawCounts.map(n=>({action:'againCrate:'+n,n,icon:'crateKey',have:data.keys})),
+        close:crateBack(shop),back:'返回裝備箱'},animate);
     }
     function rewardCard({id,slot,grade}){
       return `<div class="crateReward gro-q${grade}">
         ${I(slots[slot][0])}<b>${slots[slot][1]}</b><small>${grades[grade]} · ${data.gearWorn[slot]===id?'已換上':'入背包'}</small></div>`;
     }
-    let sideQuote=null,sideSerial=0;
+    let sideQuote=null,sideSerial=0,lastSide=null;
     const sideBack='shopTab:1';
     const sideButton=()=>btn(sideBack,'返回裝備箱','green');
     const sideDialog=(page,title,html)=>dialog(page,title,html,{close:sideBack,icon:'chest',cls:'gro-sheet sideCrate'});
@@ -352,22 +366,29 @@
     function sideCancel(message){
       shopTab(1);notice(message);
     }
-    function sideDraw(index){
+    function resumeSide(){
+      if(pageId?.()!=='side-buy'||!lastSide)return;
+      sideQuote=null;
+      sideResult(false);
+    }
+    function sideDraw(index,repeat=false){
       const pool=sideCrates[index];
-      if(!isShop()||!Number.isInteger(index)||!pool)return;
+      if(!Number.isInteger(index)||!pool)return;
+      if(repeat?(pageId?.()!=='side-result'||lastSide?.pool!==pool):!isShop())return;
       sideQuote=null;
       const day=shopDay(),week=shopWeek(),state=sideState(data,index,day,week);
       if(state.blocked)return sideCancel('裝置日期早於上次紀錄，請確認日期。');
       if(state.free||data[pool.item]>0)return openSide(pool,state,day,week);
       const short=pool.price-data[pool.cost];
       sideQuote={index,token:++sideSerial,day,week,price:pool.price};
-      sideDialog('side-buy',pool.name,`<div class="keyOffer sideOffer">
+      const close=repeat?'resumeSide':sideBack;
+      dialog('side-buy',pool.name,`<div class="keyOffer sideOffer">
         <strong>${I('chest')}${sideNote(pool,state.streak)}</strong>
         <p>${sideName(pool)}已用完<br>花費 <em>${fmt(pool.price)} 寶石</em> 開一箱？</p>
         <b class="${short>0?'gro-short':''}">${I('gem')}持有 ${fmt(data[pool.cost])}　${short>0?'還差 '+fmt(short)+' 寶石':'購買後剩 '+fmt(-short)}</b>
         <small>${resetText(pool)} 00:00 可再免費抽一次</small>
-        <div class="pair">${btn(sideBack,'取消')}${btn('sidePay:'+sideQuote.token,'確認抽取','green',short>0)}</div>
-      </div>`);
+        <div class="pair">${btn(close,'取消')}${btn('sidePay:'+sideQuote.token,'確認抽取','green',short>0)}</div>
+      </div>`,{close,icon:'chest',cls:'gro-sheet sideCrate'});
     }
     function sidePay(token){
       if(!sideQuote||sideQuote.token!==token||pageId()!=='side-buy')return;
@@ -403,13 +424,23 @@
       const payment=free?'本次免費　'+resetText(pool)+' 00:00 更新':
         key?'使用 1 把'+sideName(pool)+'，剩餘 '+fmt(data[pool.item])+' 把':
         '花費 '+fmt(pool.price)+' 寶石，剩餘 '+fmt(data[pool.cost])+' 寶石';
-      sideDialog('side-result',pool.name,`<div class="crateResults single">${rewardCard(reward)}</div>
-        <p>${payment}</p><small>${sideNote(pool,data.sideStreaks[pool.id])}</small>${sideButton()}`);
-      window.revealDraw('gear',I('chest'));
+      lastSide={pool,reward,payment};
+      sideResult(true);
+    }
+    function sideResult(animate){
+      const {pool,reward,payment}=lastSide,index=sideCrates.indexOf(pool);
+      const state=sideState(data,index,shopDay(),shopWeek()),qty=data[pool.item];
+      const price=state.free?'免費':qty?I(pool.item==='dewKeys'?'dewKey':'duskKey')+fmt(qty)+' / 1':
+        I('gem')+fmt(data[pool.cost])+' / '+fmt(pool.price);
+      showDraw({id:'side-result',kind:'gear',source:pool.name,title:'寶箱開啟！',
+        rewards:`<div class="crateResults single">${rewardCard(reward)}</div>`,
+        detail:`<b>${sideNote(pool,state.streak)}</b><small>${payment}</small>`,
+        choices:[{action:'againSide:'+index,price,disabled:state.blocked}],
+        close:sideBack,back:'返回裝備箱'},animate);
     }
     const inventory=()=>`<div class="wallet">${money()}<span class="money">${I('scroll')}${fmt(data.scrolls)}</span></div>`;
     const ruleBtn=(what,word)=>btn(what,word,'mini');
-    const rosterTabs=()=>`<div class="tabs gro-roster">${[['rosterHero','角色'],['equip','裝備'],['rosterRune','符文']]
+    const rosterTabs=()=>`<div class="tabs gro-roster">${[['equip','裝備'],['rosterRune','符文']]
       .map(([id,label])=>B(id,label,id==='equip'?'active':'')).join('')}</div>`;
     const track=n=>`<span class="gro-track" aria-label="強化 ${n} / ${forgeCosts.length} 階">${forgeCosts.map((_,j)=>`<i class="${j<n?'lit':''}"></i>`).join('')}</span>`;
     // 依目前階數查下一筆消耗。穿戴欄、按鈕與實際扣款共用此判定。
@@ -556,7 +587,7 @@
       const now=loadout(stats(data))[p.key],after=loadout(stats({...data,quality,gearWorn}))[p.key];
       const piece=pieceStats(item.grade,p.n,p.key);
       const source=sideCrates.find(pool=>pool.id===item.pool)?.name||
-        {legacy:'原有裝備',crate:'裝備箱',drop:'戰役掉落',smith:'鐵匠鋪'}[item.source];
+        {legacy:'原有裝備',crate:'裝備箱',drop:'戰役掉落',smith:'鐵匠鋪',qa:'QA 工具'}[item.source];
       const row=(label,from,to)=>`<div><span>${label}</span><b>${fmt(from)}</b><span>→</span>
         <b>${fmt(to)}</b><strong class="${to<from?'gro-short':''}">${to>from?'+':''}${fmt(to-from)}</strong></div>`;
       dialog('gear-compare','換裝比較',`
@@ -588,32 +619,95 @@
       home();equip();
       notice('拆解完成　卷軸 +'+value);
     }
+    function statOverview(actual,active){
+      const {ratePct,damagePct}=equipment.critical;
+      const merged={speedPct:'AttackSpeed%',movePct:'MoveSpeed%',critPct:'CritRate%',critDmgPct:'CritValue%',dodgePct:'Miss%'};
+      const line=(key,name,value,unit,note='')=>`<div class="statLine" data-stat="${key}">
+        <div>${name}${note?' <small>'+note+'</small>':''}</div><strong>${value}${unit}</strong></div>`;
+      const group=(name,rows)=>rows.length?`<section><h3>${name}</h3>${rows.join('')}</section>`:'';
+      const core=Object.entries(merged).map(([key,relic])=>{
+        const base=key==='critPct'?ratePct:key==='critDmgPct'?damagePct:0;
+        const talent=actual[key]||0,extra=active[relic]||0;
+        const sources=[base&&'基礎 '+base+'%',talent&&'天賦 +'+talent+'%',extra&&'聖物 +'+(+extra.toFixed(4))+'%'].filter(Boolean);
+        return line(key,effects[key],+(base+talent+extra).toFixed(4),'%',sources.length>1?sources.join('　'):'');
+      });
+      const offense=[],defense=[];
+      for(const [key,v] of Object.entries(active)){
+        if(Object.values(merged).includes(key))continue;
+        const {name,value,unit}=window.SealMath.specialStat(key,v);
+        (key.startsWith('HurtReduce')||key==='HurtDecrease%'?defense:offense).push(line(key,name,value,unit));
+      }
+      const simple=key=>line(key,effects[key],actual[key]||0,talentUnit(key));
+      const other=[simple('opening'),simple('rerolls'),line('goldPct','主線結算金幣',Math.round(actual.goldBonus*100),'%')];
+      if(actual.levelUpSkillUpRatePct)other.push(line('levelUpSkillUpRatePct','技能升階機率',actual.levelUpSkillUpRatePct,'%','主線升級時，整排技能升一階'));
+      return group('戰鬥屬性',[...core,simple('flatGuard'),simple('heal')])+group('傷害加成',offense)+
+        group('防禦加成',defense)+group('選技與獎勵',other);
+    }
+    function statSources(p,actual,active){
+      const {hero,runes}=loadoutSources(),d=read(data);
+      const {relics,seals}=window.ACORN_TABLES;
+      const bonus={atk:actual.atk-p.total.atk,hp:actual.hp-p.total.hp};
+      const rows=[['狐狸基礎',p.base],['裝備基礎',p.quality],['裝備強化',p.gear],['天賦卡',p.talent],['聖物',p.relics],
+        ...[['舊收藏',p.seals],['品質加成',p.qualityBonus],['聖物加成',p.relicBonus],['英雄與符文',bonus]].filter(([,v])=>v.atk||v.hp),
+        ['出戰數值',actual]];
+      const table=`<div class="gro-stats gro-total">
+        <div><b>來源</b><b>攻擊</b><b>生命</b></div>
+        ${rows.map(([name,v])=>`<div><b>${name}</b><b>${fmt(v.atk)}</b><b>${fmt(v.hp)}</b></div>`).join('')}</div>`;
+      const signed=n=>(n>0?'+':'')+fmt(+n.toFixed(4));
+      const values=v=>['atk','hp','atkPct','hpPct'].filter(k=>v[k]).map(k=>
+        effects[k.replace('Pct','')]+' '+signed(v[k])+(k.endsWith('Pct')?'%':''));
+      const row=(name,parts)=>parts.length?`<div class="statItem"><b>${name}</b><span>${parts.map(part=>'<span>'+part+'</span>').join(' ')}</span></div>`:'';
+      const list=(name,items)=>{
+        const shown=items.filter(Boolean);
+        return shown.length?`<details><summary>${name}<span>${shown.length}</span></summary>${shown.join('')}</details>`:'';
+      };
+      const gear=equipment.slots.map(({name,stat},i)=>{
+        if(data.gearWorn?.[i]===0)return;
+        const rank=d.gear[i],grade=d.quality[i],piece=pieceStats(grade,rank,stat);
+        return row(grades[grade]+name,[effects[stat]+' +'+piece.base,rank&&'強化 +'+rank*piece.step,
+          piece.bonusPct&&'品質 +'+piece.bonusPct+'%'].filter(Boolean));
+      });
+      const worn=runes.map(r=>row(window.RuneInventory.catalog.get(r.id).name,[...values(r),
+        r.levelUpSkillUpRatePct&&'技能升階 +'+r.levelUpSkillUpRatePct+'%'].filter(Boolean)));
+      const cards=deck.map((card,i)=>d.talent[i]&&row(card.name,[card.effect(d.talent[i])]));
+      const items=relics.items.map(item=>{
+        const lv=item.levels[data.relics?.[item.id]?.stars];
+        if(!lv)return;
+        const specials=Object.entries(lv.special).filter(([k,v])=>v&&(k==='Attack%'||k==='HPMax%'||active[k]));
+        return row(item.name,[...values(lv),...specials.map(([k,v])=>window.SealMath.specialText(k,v))]);
+      });
+      const sets=relics.sets.map(set=>{
+        const lv=set.levels[window.RelicMath.setTier(data,set)];
+        return lv&&row(set.name,values(lv));
+      });
+      const legacy=seals.items.map(item=>row(item.name,values(window.SealMath.effect(item,data.sealBook?.[item.id]?.stars))));
+      const character=hero&&window.ACORN_OPERATIONS.heroes.find(h=>h.id===hero.id);
+      return table+list('出戰英雄',[character&&row(character.name,values(hero))])+list('已穿戴裝備',gear)+
+        list('已裝符文',worn)+list('天賦卡',cards)+list('聖物',items)+list('聖物套裝',sets)+list('舊收藏',legacy);
+    }
+    function statTab(i){
+      const root=document.querySelector('#overlay .statSheet');
+      if(!root||i!==0&&i!==1)return;
+      root.querySelectorAll('.statTabs button').forEach((button,index)=>{
+        button.classList.toggle('active',i===index);
+        button.setAttribute('aria-pressed',String(i===index));
+      });
+      root.querySelector('.statOverview').hidden=i!==0;
+      root.querySelector('.statSources').hidden=i!==1;
+      root.querySelector('.statScroll').scrollTop=0;
+    }
     function growthSheet(){
       rememberGear();
-      const p=progress(data),actual=loadout(p.total);
-      p.bonus={atk:actual.atk-p.total.atk,hp:actual.hp-p.total.hp};
-      p.total=actual;
+      const p=progress(data),actual=loadout(p.total),active=activeRelics(actual.relicSpecial);
       dialog('growth-detail','屬性明細',`
-        <div class="gro-stats gro-total">
-          <div><b>來源</b><b>攻擊</b><b>生命</b></div>
-          ${[['base','狐狸基礎'],['quality','裝備基礎'],['gear','裝備強化'],['talent','天賦卡'],['relics','聖物'],
-            ...(p.seals.atk||p.seals.hp?[['seals','舊收藏']]:[]),
-            ...(p.relicBonus.atk||p.relicBonus.hp?[['relicBonus','聖物加成']]:[]),
-            ...(p.qualityBonus.atk||p.qualityBonus.hp?[['qualityBonus','品質加成']]:[]),
-            ...(p.bonus.atk||p.bonus.hp?[['bonus','英雄符文']]:[]),['total','出戰數值']].map(([key,name])=>
-            `<div><b>${name}</b><b>${fmt(p[key].atk)}</b><b>${fmt(p[key].hp)}</b></div>`).join('')}
+        <div class="statPower"><span>${I('bow')}攻擊 <b>${fmt(actual.atk)}</b></span><span>${I('heart')}生命 <b>${fmt(actual.hp)}</b></span></div>
+        <div class="tabs statTabs">${B('statTab:0','屬性總覽','active')}${B('statTab:1','加成來源')}</div>
+        <div class="statScroll" data-scroll tabindex="0">
+          <div class="statOverview">${statOverview(actual,active)}</div>
+          <div class="statSources" hidden>${statSources(p,actual,active)}</div>
         </div>
-        <div class="recipe">
-          <b>結算金幣 +${Math.round(p.total.goldBonus*100)}%</b>
-          <small>開局選技 ${p.total.opening} 次　·　重抽 ${p.total.rerolls} 次</small>
-          ${[['speedPct','movePct','dodgePct'],['critPct','critDmgPct'],['heal','flatGuard']].map(keys=>{
-            const active=keys.filter(k=>p.total[k]).map(k=>effects[k]+' +'+p.total[k]+(k.endsWith('Pct')?'%':''));
-            return active.length?'<small>'+active.join('　')+'</small>':'';
-          }).join('')}
-        </div>
-        <small>${grades.join('／')}每階攻擊 +${qualityStats.map(r=>r.step.atk).join('／')}</small>
-        <small>每階生命 +${qualityStats.map(r=>r.step.hp).join('／')}，${grades[2]}每件對應屬性 +${qualityStats[2].bonusPct}%</small>
-        ${btn('equip','返回裝備','green')}`,{icon:'target',close:'equip',cls:'gro-sheet'});
+        ${btn('equip','返回裝備','green')}`,{icon:'target',close:'equip',cls:'gro-sheet statSheet'});
+      statTab(0);
     }
     function lootRules(){
       rememberGear();
@@ -624,7 +718,7 @@
           <p>${I('chest')}通關或進入第 ${drops.minWave} 段且擊敗至少 ${drops.minKills} 隻，掉落 1 件。超過部位最高品質會自動換上。重複裝備存入背包，可拆成 ${drops.duplicateScrolls} 張卷軸。</p>
           <p>${I('star')}每個難度首次通關，或連續 ${drops.pity} 次掉落未提升品質，下件必定提升一個部位的最高品質。穿戴和背包一起計算。</p>
         </div>
-        <div class="gro-stats">
+        <div class="gro-stats lootOdds" data-scroll tabindex="0" aria-label="各章${grades[2]}機率">
           <div><b>${grades[2]}機率</b><b>普通</b><b>困難</b></div>
           ${ACORN_TABLES.campaign.stages.map(({id:n})=>`<div><b>第 ${n} 章</b><b>${rareChance(n,false)}%</b><b>${rareChance(n,true)}%</b></div>`).join('')}
         </div>
@@ -648,8 +742,6 @@
       `<i class="${i<rank?'lit':''}">${I('star')}</i>`).join('')}</span>`;
     const tier=card=>'talent-grade'+card.grade;
     const cardArt=(card,rank)=>rank?I(card.icon):'<span class="talent-unknown" aria-hidden="true">?</span>';
-    const chance=(i,draw)=>draw.odds[i]?(100*draw.odds[i]).toLocaleString('zh-TW',{maximumFractionDigits:2})+'%':
-      data.talent[i]===deck[i].cap?'已滿星':'Lv. '+Math.max(deck[i].level,draw.gate)+' 開放';
     function talents(){
       const draw=drawInfo(data,lv());
       // 只改展示順序。存檔、抽池、詳情都沿用配表序號。
@@ -659,44 +751,44 @@
       const label=draw.complete?'天賦已集滿':locked?'Lv. '+draw.gate+' 開放下一抽':`抽取天賦　${I('coin')} ${fmt(draw.cost)}`;
       const hint=draw.complete?'所有卡片都已滿星':locked?'繼續冒險，提升帳號等級':poor?'還差 '+fmt(draw.cost-data.gold)+' 金幣':'每抽提升一星，滿星卡不再出現';
       const cardTile=(card,i)=>{
-        const rank=data.talent[i],blocked=lv()<card.level&&!rank;
-        const state=rank===card.cap?'complete':blocked?'locked':rank?'owned':'unowned';
-        const hint=blocked?'Lv. '+card.level:rank?card.effect(rank):'尚未獲得';
-        return B('talentInfo:'+i,`${stars(rank,card.cap)}
-          <span class="talent-art">${cardArt(card,rank)}</span>
-          <b>${card.name}</b><small>${hint}</small>`,'talent-card '+tier(card)+' '+state,
-          rarities[card.grade]+card.name+'，'+rank+' / '+card.cap+' 星，'+hint+'，查看詳情');
+        const rank=data.talent[i],action='talentInfo:'+i;
+        const art=`<span class="talent-art">${cardArt(card,rank)}</span>`;
+        if(!rank)return B(action,art,'talent-card unowned','未知天賦，查看詳情');
+        const state=rank===card.cap?'complete':'owned',effect=card.effect(rank);
+        return B(action,`${stars(rank,card.cap)}${art}<b>${card.name}</b><small>${effect}</small>`,
+          'talent-card '+tier(card)+' '+state,
+          rarities[card.grade]+card.name+'，'+rank+' / '+card.cap+' 星，'+effect+'，查看詳情');
       };
       dialog('talents','天賦卡冊',`
         ${bookTabs('talents')}
-        <div class="talent-counts">
-          <div>${rarities.slice(1).reverse().map((word,i)=>{
-            const grade=rarities.length-1-i,inTier=order.filter(id=>deck[id].grade===grade);
-            return `<span class="talent-grade${grade}">${word} ${inTier.filter(id=>data.talent[id]).length}/${inTier.length}</span>`;
-          }).join('')}</div>
-        </div>
         <div class="talent-grid" data-scroll>${order.map(i=>cardTile(deck[i],i)).join('')}</div>
         <div class="talent-actions"><small>${hint}</small>
           ${btn('drawTalent',label,'',draw.complete||locked||poor)}</div>`,
-        {icon:'cards',cls:'hubPage talentHub',tools:`<div class="wallet"><b>Lv. ${lv()}</b>${money()}</div>`});
+        {icon:'cards',cls:'hubPage talentHub'});
       const pane=talentGrid();
       if(pane)pane.scrollTop=talentTop;
     }
     function talentPanel(i,reveal=false){
       const card=deck[i],rank=data.talent[i],max=rank===card.cap;
-      const draw=drawInfo(data,lv());
-      dialog(reveal?'talent-reveal':'talent-info',reveal?(rank===1?'新天賦！':'天賦升星！'):'天賦詳情',`
-        <div class="talent-panel ${tier(card)}${reveal?' gro-reveal':''}">
+      const note=max?'已滿星，不再進入卡池':reveal?'已永久提升，下一場冒險生效':'';
+      const rewards=`<div class="talent-panel ${tier(card)}${reveal?' gro-reveal':''}">
           <b>${rarities[card.grade]} · ${card.name}</b>
           ${stars(rank,card.cap)}<div class="prize">${cardArt(card,rank)}</div>
           <strong>${rank} / ${card.cap} 星</strong>
-        </div>
-        <div class="talent-values">
+        </div>`;
+      const values=`<div class="talent-values">
           <div><span>${reveal?'升星前':'目前效果'}</span><b>${card.effect(reveal?rank-1:rank)}</b></div>
           <div><span>${reveal?'升星後':max?'滿星效果':'下一星'}</span><b>${card.effect(reveal||max?rank:rank+1)}</b></div>
-        </div>
-        <p>${max?'已滿星，不再進入卡池':reveal?'已永久提升，下一場冒險生效':'本次抽中機率　'+chance(i,draw)}</p>
-        ${btn('talents',reveal?'收入卡冊':'返回卡冊','green')}`,{icon:'star',close:'talents',cls:'gro-sheet'});
+        </div>`;
+      if(!reveal)return dialog('talent-info','天賦詳情',`${rewards}${values}${note?`<p>${note}</p>`:''}
+        ${btn('talents','返回卡冊','green')}`,{icon:'star',close:'talents',cls:'gro-sheet'});
+      const draw=drawInfo(data,lv());
+      const reason=draw.complete?'天賦已集滿':!draw.eligible.length?'Lv. '+draw.gate+' 開放下一抽':
+        data.gold<draw.cost?'還差 '+fmt(draw.cost-data.gold)+' 金幣':'';
+      showDraw({id:'talent-reveal',kind:'talent',source:'天賦卡冊',title:rank===1?'新天賦！':'天賦升星！',
+        rewards,detail:values+'<small>'+note+'</small><span class="drawBalance">'+I('coin')+'持有 '+fmt(data.gold)+'</span>',
+        choices:[{action:'againTalent',disabled:!!reason,price:reason||I('coin')+fmt(draw.cost)}],
+        close:'talents',back:'收入卡冊'});
     }
     function talentInfo(i){
       if(!Number.isInteger(i)||!deck[i])return;
@@ -704,16 +796,18 @@
     }
     function drawOdds(){
       rememberTalents();
-      const draw=drawInfo(data,lv());
-      dialog('draw-odds','抽卡機率',`
-        <div class="lead talent-rate-heading">品級基準機率</div>
+      const bonuses=talentBonuses(data.talent);
+      const order=['atk','hp','speedPct','movePct','critPct','critDmgPct','dodgePct','flatGuard','heal','goldPct','opening','rerolls'];
+      dialog('draw-odds','天賦說明',`
+        <h3 class="talent-heading">品級綜合機率</h3>
         <div class="talent-rates">${gradeRates}</div>
-        <p>${draw.complete?'已集滿所有天賦':draw.eligible.length?'同階可抽卡均分，空缺品級按比例重分。<br>本次可抽 '+draw.eligible.length+' 張，機率取至小數兩位。':'帳號 Lv. '+draw.gate+' 開放下一抽'}</p>
-        <div class="rows talent-odds" data-scroll>${deck.map((card,i)=>`
-          <div class="row short ${tier(card)}"><span>${rarities[card.grade]}</span><div>${card.name}</div><b>${chance(i,draw)}</b></div>`).join('')}</div>
+        <h3 class="talent-heading">詳情</h3>
+        <dl class="talent-bonuses" aria-label="已持有天賦的總加成">${order.map(stat=>`
+          <div class="${bonuses[stat]?'active':''}"><dt>${effects[stat]}</dt><dd>+${fmt(bonuses[stat])}${talentUnit(stat)}</dd></div>`).join('')}</dl>
         ${btn('talents','返回卡冊','green')}`,{icon:'scroll',close:'talents',cls:'gro-sheet'});
     }
-    function drawTalent(){
+    function drawTalent(repeat=false){
+      if(pageId&&pageId()!==(repeat?'talent-reveal':'talents'))return;
       const draw=drawInfo(data,lv());
       if(!draw.eligible.length||data.gold<draw.cost)return;
       const rolls=[];
@@ -722,14 +816,15 @@
       if(!commitChange(draft=>{draft.talent[index]++;draft.gold-=draw.cost}))return;
       told('talent',{pool:'talent',n:draw.count,cost:draw.cost,weight:draw.weight,pools:draw.pools.map(p=>[p.weight,p.ids.length]),rolls,card:index});
       play('level');talentPanel(index,true);
-      window.revealDraw('talent',I('cards'));
     }
     return {commands:{equip,talents,crate,openCrate,crateRates,keyBuy,sideRates,sideDraw,sidePay,gearFilter,
+      againCrate:n=>openCrate(n,true),againSide:i=>sideDraw(i,true),resumeCrate,resumeSide,
+      drawTalent:()=>drawTalent(),againTalent:()=>drawTalent(true),
       gearStock:()=>gearFilter(0),
       gearSort(){sorting=(sorting+1)%sorts.length;equip(true)},
       gearFilters(){filterOpen=!filterOpen;equip()},
       gearSwap,gearOff,gearWear,gearInspect:id=>gearInspect(id),gearScrap:id=>gearInspect(id,true),gearConfirm,
       item(i){if(Number.isInteger(i)&&slots[i]){selected=i;showPiece()}},
-      forge:()=>forge(),forgeMax:()=>forge(true),growthSheet,lootRules,talentInfo,drawTalent,drawOdds},rememberTalents,stats:()=>stats(data),settle};
+      forge:()=>forge(),forgeMax:()=>forge(true),growthSheet,statTab,lootRules,talentInfo,drawOdds},rememberTalents,stats:()=>stats(data),settle};
   };
 })();

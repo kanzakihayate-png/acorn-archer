@@ -1,6 +1,6 @@
 'use strict';
-window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruinsDone,today,clock,isShop,pageId,syncShop},platform){
-  const {energy,daily}=ACORN_OPERATIONS;
+window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruinsPending=()=>false,today,clock,isShop,pageId,syncShop},platform){
+  const {energy}=ACORN_OPERATIONS;
   const stock={
     scrolls:['scroll','強化卷軸','冒險掉落，也可在裝備頁自行拆解重複裝備。','equip','強化裝備'],
     keys:['chest','寶箱鑰匙','通關取得鑰匙，每把能開一個裝備箱。','crate','查看裝備箱'],
@@ -12,7 +12,7 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
     dewKeys:['dewKey','晨露鑰匙','每日特惠可取得。先用免費次數，再用一把晨露鑰匙。','sideShop','前往裝備池'],
     duskKeys:['duskKey','暮星鑰匙','每週特惠可取得。先用免費次數，再用一把暮星鑰匙。','sideShop','前往裝備池']
   };
-  const items=Object.keys(stock),currencies=['gold','gems'];
+  const items=Object.keys(stock);
   const name=key=>stock[key][1],icon=key=>I(stock[key][0]);
   const count=key=>key==='energy'?platform.clock.regen(data.energy,data.regen,energy.cap,60000*energy.stepMinutes).value:data[key];
 
@@ -33,12 +33,12 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
   const gifts=o=>Object.entries(o.rewards).map(([k,v])=>[k,v==='fill'?Math.max(0,energy.cap-count(k)):v]);
   function reason(o,day){
     if(o.requires&&!data.clears.includes(o.requires))return '通過第 '+(o.stage-1)+' 章解鎖';
-    if(stockLeft(o,day)<=0)return o.period==='once'?'已購買':'售罄';
+    if(stockLeft(o,day)<=0)return o.cost==='free'?'已領取':o.period==='once'?'已購買':'售罄';
     if(o.rewards.energy&&count('energy')>=energy.cap)return '體力已滿';
     if(future(day))return '請確認日期';
     return '';
   }
-  const cost=o=>o.cost==='free'?'免費':o.cost==='twd'?nt(o.price):icon(o.cost)+fmt(o.price);
+  const cost=o=>o.cost==='free'?'免費領取':o.cost==='twd'?nt(o.price):icon(o.cost)+fmt(o.price);
   const loot=o=>`<span class="shopLoot">${gifts(o).map(([k,v])=>`<span title="${name(k)}">${icon(k)}<b>${fmt(v)}</b></span>`).join('')}</span>`;
   const manifest=entries=>`<div class="shopManifest">${entries.map(([k,n])=>`<span>${icon(k)}${name(k)}<b>× ${fmt(n)}</b></span>`).join('')}</div>`;
   const artwork=()=>`<span class="shopArt" aria-hidden="true">${I('wing')}${I('wing')}${I('chest')}${I('gem')}${I('coin')}${I('coin')}${I('star')}</span>`;
@@ -60,15 +60,18 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
     root.querySelector('.shopCarousel').innerHTML=pack();
   }
   const countdown=p=>`<time data-reset="${p}"></time>`;
+  // 距離下次每日、每週一或每月一日午夜重置的時間。任務頁共用。
+  function resetLeft(p){
+    const now=platform.clock.now(),d=new Date(now);
+    d.setHours(0,0,0,0);
+    if(p==='month')d.setMonth(d.getMonth()+1,1);
+    else d.setDate(d.getDate()+(p==='week'?7-(d.getDay()+6)%7:1));
+    const s=Math.ceil((d.getTime()-now)/1000),days=Math.floor(s/86400);
+    return (days?days+'天 ':'')+[Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');
+  }
   function tick(){
-    const now=platform.clock.now();
     for(const el of root.querySelectorAll('[data-reset]')){
-      const p=el.dataset.reset,d=new Date(now);
-      d.setHours(0,0,0,0);
-      if(p==='month')d.setMonth(d.getMonth()+1,1);
-      else d.setDate(d.getDate()+(p==='week'?7-(d.getDay()+6)%7:1));
-      const s=Math.ceil((d.getTime()-now)/1000),days=Math.floor(s/86400);
-      const text=(days?days+'天 ':'')+[Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')+' 更新';
+      const text=resetLeft(el.dataset.reset)+' 更新';
       if(el.textContent!==text)el.textContent=text;
     }
   }
@@ -235,52 +238,67 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
     order=null;
     syncShop();
     shownDay=platform.clock.day();
-    const balance=`<div class="shopWallet">${currencies.map(k=>`<span aria-label="${name(k)}">${icon(k)}${fmt(data[k])}</span>`).join('')}</div>`;
     const panes=[everyday(),drawSection(true),drawSection(false),limited(),wallet()];
     const bar=(cls,id,names)=>`<div class="${cls}">${names.map((label,i)=>B(id+':'+i,label)).join('')}</div>`;
     dialog('store','森林商店',`<div class="shopDisplay" data-shop="0">
       <div class="shopScroll" data-scroll>${panes.map((html,i)=>`<section data-section="${i}">${html}</section>`).join('')}</div>
       ${bar('periodTabs','periodTab',labels.map(t=>t+'特惠'))}
       ${bar('walletTabs','walletTab',recharge.map(k=>labelsByKey[k]))}
-      ${bar('shopTabs','shopTab',groups)}</div>`,{cls:'hubPage shopHub',icon:'store',tools:balance,close:'home'});
+      ${bar('shopTabs','shopTab',groups)}</div>`,{cls:'hubPage shopHub',icon:'store',close:'home'});
     root=document.querySelector('#overlay .shopDisplay');
     scroll=root.querySelector('.shopScroll');
     const host=scroll;
     scroll.addEventListener('scroll',()=>{if(host===scroll&&root.isConnected&&isShop())track()},{passive:true});
     gestures();tick();track();
   }
+  function redrawStore(){
+    const y=scroll.scrollTop;
+    renderStore();scroll.scrollTop=y;track();
+  }
   function openOrder(o,index){
     if(!isShop()||!o)return;
-    const day=platform.clock.day(),left=stockLeft(o,day),state=reason(o,day);
-    const cash=o.cost==='twd',missing=cash||o.cost==='free'?0:o.price-data[o.cost],back='shopTab:'+index;
+    const day=platform.clock.day();
     if(shownDay!==day){refresh('store');return}
-    const message=state||(cash?nt(o.price)+' · 本機模擬，不會扣款':missing>0?'還差 '+fmt(missing)+' '+name(o.cost):o.cost==='free'?'免費領取':'花費 '+fmt(o.price)+' '+name(o.cost)+'　剩餘 '+fmt(data[o.cost]-o.price));
+    const left=stockLeft(o,day);
+    if(o.cost==='free')return settleOrder({o,day,left,index});
+    const state=reason(o,day),cash=o.cost==='twd',missing=cash?0:o.price-data[o.cost],back='shopTab:'+index;
+    const message=state||(cash?nt(o.price)+' · 本機模擬，不會扣款':missing>0?'還差 '+fmt(missing)+' '+name(o.cost):'花費 '+fmt(o.price)+' '+name(o.cost)+'　剩餘 '+fmt(data[o.cost]-o.price));
     order={o,day,left,index,token:++serial};
     dialog(o.stage?'offer-preview':'shop-confirm',o.name,`
       ${o.stage?`<div class="shopFeature shopStage${o.stage}">${artwork()}</div><b>第 ${o.stage} 章　${chapterName(o)}</b>`:''}
       ${manifest(gifts(o))}<div class="shopExample">${message}</div>
       <small>${o.stage?'每章限購一次':labels[periods.indexOf(o.period)]+'剩 '+left+' / '+o.limit+' 次'}</small>
-      <div class="pair">${btn(back,'取消')}${btn('confirmShop:'+order.token,o.cost==='free'?'確認領取':cash?'模擬購買':'確認購買','green',!!state||missing>0)}</div>`,
+      <div class="pair">${btn(back,'取消')}${btn('confirmShop:'+order.token,cash?'模擬購買':'確認購買','green',!!state||missing>0)}</div>`,
       {icon:o.stage?'chest':'store',cls:'shopPreview',close:back});
   }
   function confirmShop(token){
     if(token!==order?.token||!['shop-confirm','offer-preview','gem-preview'].includes(pageId()))return;
     if(order.topup)return confirmTopup();
-    const {o,day,left,index}=order;
+    const quote=order;
     order=null;
-    syncShop(true);
-    const reject=msg=>{shopTab(index);notice(msg)};
+    settleOrder(quote);
+  }
+  function settleOrder({o,day,left,index}){
+    const free=o.cost==='free';
+    syncShop(!free);
+    const reject=msg=>{if(free)redrawStore();else shopTab(index);notice(msg)};
     if(day!==platform.clock.day()||left!==stockLeft(o,day))return reject('商品已更新，請重新選擇。');
-    const state=reason(o,day),spend=o.cost!=='free'&&o.cost!=='twd';
-    if(state||spend&&data[o.cost]<o.price)return reject((state||'餘額不足')+'，沒有扣款。');
+    const state=reason(o,day),spend=!free&&o.cost!=='twd';
+    if(state||spend&&data[o.cost]<o.price)return reject(free?state:(state||'餘額不足')+'，沒有扣款。');
     const entries=gifts(o),delta=Object.fromEntries(entries);
     if(spend)delta[o.cost]=(delta[o.cost]||0)-o.price;
     const claimId=receipt(o,day)+(o.limit-left+1)+':'+day;
-    if(!platform.transact(delta,{claimId}))return reject('無法儲存交易，沒有扣款。');
+    if(!platform.transact(delta,{claimId}))return reject(free?'無法儲存，領取未完成。':'無法儲存交易，沒有扣款。');
+    if(free){
+      redrawStore();
+      play('coin');
+      notice('已領取　'+entries.map(([k,n])=>name(k)+' +'+fmt(n)).join('、'));
+      return;
+    }
     play('buy');
     const back='shopTab:'+index;
     dialog('shop-receipt','已放入背包',`<b>${o.name}</b>${manifest(entries)}
-      <p>${o.cost==='free'?'免費領取':o.cost==='twd'?'模擬購買 '+nt(o.price)+' · 不會扣款':name(o.cost)+'餘額　'+fmt(data[o.cost])}</p>${btn(back,'收下','green')}`,
+      <p>${o.cost==='twd'?'模擬購買 '+nt(o.price)+' · 不會扣款':name(o.cost)+'餘額　'+fmt(data[o.cost])}</p>${btn(back,'收下','green')}`,
       {icon:'check',cls:'shopPreview',close:back});
   }
   // 僅寫入本機存檔。重複購買同一面額時，使用獨立的流水號區分每次確認。
@@ -335,31 +353,29 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
   const visit=(label,key='')=>`<span class="festVisit">${key?I(key):''}${label}${I('arrow')}</span>`;
   function dungeons(route){
     const claimed=platform.claimed(route.claim),best=data.trail?.find(t=>t.day===route.day&&(t.level??1)===(route.level??1));
-    const ready=runeReady(),done=ready&&ruinsDone();
-    const expedition=B('daily',`<span class="festTreasure" aria-hidden="true">${I('coin')}${I('coin')}${I('goldCart')}</span>
+    const ready=runeReady(),pending=ready&&ruinsPending();
+    const cave=B('daily',`<span class="festTreasure" aria-hidden="true">${I('coin')}${I('coin')}${I('goldCart')}</span>
       <strong>金幣洞窟</strong>
-      <span class="festRoute">難度 ${route.level??1} · 五波守關戰</span>
+      <span class="festRoute">難度 ${route.level}${route.suggestPower?`<span>建議戰力 ${fmt(route.suggestPower)}</span>`:''}</span>
       <span class="festPrize">${claimed?I('check')+'首勝已領'+(best?'　最佳 '+clock(best.seconds):''):
-        '今日首勝 '+I('coin')+(route.gold??daily.gold)+' '+I('gem')+(route.gems??daily.gems)}</span>
+        '今日首勝 '+I('coin')+route.gold+' '+I('gem')+route.gems}</span>
       ${visit('前往洞窟')}`,'festBanner festDaily');
-    const ruins=B('runeRuins',`<span class="festTreasure" aria-hidden="true">${I('ruinKey')}${I('ruinKey')}${I('chest')}</span>
+    const ruins=B('runeRuins',`<span class="festTreasure" aria-hidden="true">${I('ruinKey')}${I('shovel')}${I('chest')}</span>
       <strong>符文遺跡</strong>
       <span class="festRoute">九格尋寶</span>
-      <span class="festPrize">${!ready?'獲得第一枚符文後開放':done?I('check')+'今日已完成':'每日免費挖寶一次'}</span>
-      ${!ready?visit('預覽','lock'):visit(done?'查看結果':'前往挖寶')}`,'festBanner festRuins');
-    return expedition+ruins;
+      <span class="festPrize">${!ready?'獲得第一枚符文後開放':pending?'已挖掘 '+data.ruins.open.length+' / 9 格':
+        I('shovel')+' 遺跡鏟 × '+fmt(data.signItems?.signItem125??0)}</span>
+      ${!ready?visit('預覽','lock'):visit(pending?'繼續挖掘':'前往挖掘')}`,'festBanner festRuins');
+    return cave+ruins;
   }
   function challenge(){
     const {limit,groupSize}=ACORN_TABLES.challenges.tower;
     const cleared=Math.min(data.belfry.best.length,limit),start=Math.min(limit,cleared+1);
     const end=Math.min(limit,Math.ceil(start/groupSize)*groupSize);
-    const marks=Array.from({length:groupSize},(_,i)=>`<i class="${end-groupSize+i<cleared?'done':''}"></i>`).join('');
     const range=start===end?'第 '+start+' 層':'第 '+start+'～'+end+' 層';
     return B('tower',`<span class="festSpire" aria-hidden="true">${I('skyTower')}</span>
       <strong>通天塔</strong>
       <span class="festRoute">${cleared===limit?'全層通關':range}</span>
-      <span class="festCount">已通過 ${cleared} / ${limit} 層</span>
-      <span class="festSteps" aria-hidden="true">${marks}</span>
       ${visit('前往通天塔')}`,'festBanner festTower');
   }
   function activityTab(i){
@@ -369,9 +385,11 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
     shownDay=route.day;
     const tabs=activityGroups.map(([label,key],index)=>B('activityTab:'+index,I(key)+label,
       index===i?'selected':'',label+(index===i?'，已選取':''))).join('');
+    const reached=data.clears.some(key=>key.endsWith('N')&&Number(key.slice(0,-1))>=4);
     const arena=`<div class="festBanner festArena">
       <span class="festCup" aria-hidden="true">${I('wing')}${I('wing')}${I('trophy')}</span>
-      <strong>競技場</strong><span class="festLocked">${I('lock')}尚未開放</span></div>`;
+      <strong>競技場</strong><span class="festLocked">${reached?I('check')+'已達普通第 5 章 · 對戰籌備中':
+        I('lock')+'開放條件　抵達普通第 5 章'}</span></div>`;
     dialog('activities','森林活動',`<div class="festDisplay" data-tab="${i}">
       <div class="festBanners">${i===2?dungeons(route):i===1?challenge():arena}</div>
       <div class="festTabs" role="group" aria-label="活動分類">${tabs}</div>
@@ -380,22 +398,18 @@ window.createMarket=function({data,I,B,btn,dialog,notice,play,fmt,runeReady,ruin
   function refresh(page){
     if(page==='store'){
       if(shownDay!==platform.clock.day()){
-        const y=scroll.scrollTop;
-        renderStore();scroll.scrollTop=y;track();
+        redrawStore();
         notice('商店已更新。');
       }else{
         tick();
-        if(count('energy')!==data.energy){
-          const y=scroll.scrollTop;
-          renderStore();scroll.scrollTop=y;track();
-        }
+        if(count('energy')!==data.energy)redrawStore();
       }
       return;
     }
     if(shownDay===platform.clock.day())return;
     if(page==='activities')activityTab(selectedActivity);
   }
-  return {store,shopTab,commands:{shopTab,packStep,periodTab,walletTab,confirmShop,
+  return {store,shopTab,resetLeft,commands:{shopTab,packStep,periodTab,walletTab,confirmShop,
     offerPreview(){openOrder(shop.chapters[chapterIndex],0)},
     buy(i){openOrder(shop.daily[i],0)},
     specialOffer(i,section){openOrder(shop.limited[i],section==='1'?1:3)},

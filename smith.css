@@ -1,15 +1,86 @@
-.smithBanner,.smithOutput{display:flex;align-items:center;justify-content:center;gap:5px;color:#fff1c6;background:#255846;border:2px solid var(--ink);border-radius:11px;padding:8px 4px;font-size:15px}
-.smithBanner .icon,.smithOutput .icon{width:24px;height:24px}
-.smithShop .rows{gap:6px;margin:10px 0}
-.row.smithGroup{width:100%;min-height:53px;padding:5px 9px;line-height:1.35;font-size:15px;opacity:1}
-.smithGroup>span{flex:1}
-.smithGroup b{font-size:13px;color:#825539}
-.smithGroup:enabled{background:#ffdf88}
-.smithGroup:enabled b{background:#246343;color:#fff4cc;border-radius:18px;border:2px solid var(--ink);padding:5px 10px}
-.smithRecipe{padding:14px 8px 8px;background:#fff5d2;border:2px solid #9a5932;border-radius:13px}
-.smithInputs{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}
-.smithInputs span{border:2px solid var(--ink);border-radius:10px;background:#b2edc5;padding:5px 7px}
-.smithInputs .icon{height:38px;width:38px}
-.smithInputs small{color:#214a36}
-.smithOutput{flex-wrap:wrap;gap:2px 6px}
-.smithOutput small{width:100%;color:#fff1c6}
+.sheet.drawPage.smithShop{
+  padding:0 0 12px;justify-content:flex-start;align-items:stretch;pointer-events:auto;
+  color:var(--ink);text-shadow:none;background:linear-gradient(115deg,#f8d79c,#fff0c6 52%,#efbb71)
+}
+.drawPage.smithShop::before,.drawPage.smithShop::after{display:none}
+.smithShop h2{height:54px;flex:none;rotate:none;font-size:26px;border-bottom:3px solid #2e1719;
+  background:linear-gradient(#377764,#193c37);box-shadow:inset 0 -2px #cb7834,inset 0 -5px #ffd478}
+.smithShop .cross,.smithShop .smithHelp{width:34px;height:34px;position:absolute;top:8px}
+.smithShop .smithHelp{left:12px;z-index:4;font-size:23px;color:#592e18}
+.smithScene{width:100%;position:relative;aspect-ratio:360/170;flex:none;background:#69351e url(art/forest-smith.svg) center/cover}
+.smithSpeech{position:absolute;inset:5% 3.8% auto 41%;min-height:42px;display:grid;place-content:center;
+  padding:5px 7px;background:linear-gradient(#fffbed,#ffebc6);border:2px solid #361d19;border-radius:14px;
+  box-shadow:0 3px #391e1aa6,inset 0 -2px #e6c491;font-size:13px;color:#5a2e14;line-height:1.25}
+.smithSpeech::after{content:"";position:absolute;width:12px;height:12px;background:#fff5d8;left:-7px;top:13px;
+  border:solid #361d19;border-width:0 0 2px 2px;transform:skew(-20deg) rotate(36deg)}
+.smithSpeech b{color:#703096;font-size:15px}
+.smithSpeech small{font-size:11px;color:#195948;white-space:nowrap}
+.smithTarget{position:absolute;display:grid;place-items:center;left:68.33%;top:54%;translate:-50% -50%;width:68px;aspect-ratio:1;
+  background:#35232cc9;border:2px dashed #ffdc8f;border-radius:14px;box-shadow:0 0 18px #ffae3c88}
+.smithTarget>.icon{width:40px;height:40px;opacity:.52;filter:sepia(1)}
+.smithTarget.forged{border:none;box-shadow:0 0 16px 5px #ffeb7f8f}
+.smithPiece{display:grid;place-items:center;border:2.5px solid #29171a;border-radius:11px;width:50px;aspect-ratio:1;
+  background:linear-gradient(#ffffff7a,transparent 40%),var(--metal);
+  box-shadow:inset 0 0 0 2px #fff3cda1,inset 0 -5px var(--trim),0 2px #361b17}
+.smithPiece .icon{width:82%;height:82%;margin-bottom:2px}
+.smithTarget .smithPiece{width:100%;border-radius:14px}
+.smithBench{padding:8px 0 13px;border-block:3px solid #351c17;flex:none;
+  background:repeating-linear-gradient(0deg,transparent 0 33px,#43212142 34px 36px),linear-gradient(#a86330,#76341f);
+  box-shadow:inset 0 3px #eba947,inset 0 -3px #c98236,0 2px #c88b48}
+.smithInputs,.smithActions,.smithExample,.smithOutput{display:flex;align-items:center;justify-content:center;gap:12px}
+.smithBench .smithInputs{gap:38px;min-height:75px}
+.smithIn{position:relative;display:grid;justify-items:center;gap:3px}
+.smithIn:not(:first-child)::before{content:'+';position:absolute;right:calc(100% + 10px);top:11px;
+  color:#fff0b2;text-shadow:0 2px #432519;font:900 22px/1 var(--print)}
+.smithIn .smithPiece,.smithVacant{width:52px}
+.smithVacant{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;border:2px solid #281616;
+  background:#47251c;color:#c58950;font-size:20px;box-shadow:inset 0 4px #24121288,inset 0 0 0 2px #ae6f39,0 2px #f6ae56}
+.smithIn:first-child .smithVacant{color:#ffe198;box-shadow:inset 0 4px #24121288,inset 0 0 0 2px #ffd777,0 2px #f6ae56}
+.smithIn small{color:#ffe8bb;text-shadow:0 1px #361510}
+.smithActions{gap:16px;margin-top:7px}
+.smithActions .btn{min-width:138px;height:40px;margin:0;font-size:17px}
+.smithTools,.smithFilters{display:flex;align-items:center;gap:6px;padding:0 10px;flex:none}
+.smithTools{height:49px}
+.smithTools b{margin-right:auto;color:#64371e;white-space:nowrap}
+.smithTools em{font:900 13px/1 var(--num);background:#723d25;border-radius:11px;padding:2px 7px;color:#fff4c9}
+.smithTools button,.smithFilters button{background:linear-gradient(#fffae2,#f6cf89);border:2px solid #472416;
+  border-radius:9px;box-shadow:0 2px #854122;height:30px;padding:0 10px;white-space:nowrap;font-size:13px}
+.smithFilters{gap:4px;margin-bottom:9px}
+.smithFilters button{flex:1;padding:0}
+.smithFilters .icon{width:25px;height:25px}
+.smithShop button.active{color:var(--milk);background:#246054}
+.smithGrid,.smithPlans,.smithMade{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;align-content:start}
+.smithGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:1;margin:0 9px;padding:10px 5px;gap:11px 3px;
+  border-radius:13px;border:2px solid #6e3e1d;background:linear-gradient(#9b562b,#b4743d);
+  box-shadow:inset 0 3px 6px #431f17a1,inset 0 0 0 2px #d59952;scrollbar-color:#f4bb60 #703e23}
+.smithItem{display:grid;justify-items:center;gap:5px;touch-action:pan-y}
+.smithItem b{color:var(--milk);font-size:12px;text-shadow:0 1px #291b17}
+.smithItem>i,.smithItem>.icon{position:absolute;z-index:1}
+.smithItem>i{display:grid;place-items:center;right:0;top:-4px;width:19px;height:20px;border-radius:7px;
+  font-style:normal;background:#abef66;color:#1e4f34;border:2px solid #291c16;font-size:16px;line-height:1}
+.smithItem>.icon{width:33px;height:33px;top:10px;left:50%;translate:-50% 0}
+.smithItem.picked .smithPiece{filter:brightness(.58);outline:3px solid #fff3aa}
+.smithItem.picked b{color:#fff6a2}
+.smithGrid:has(.smithEmpty){align-content:safe center}
+.smithEmpty{grid-column:1/-1;display:grid;justify-items:center;gap:5px;color:#fff3c9;text-shadow:0 1px #46232a}
+.smithEmpty .icon{width:50px;height:50px}
+.smithEmpty small{color:#ffdea9}
+.smithGuide .smithExample{margin:0 0 18px}
+.smithGuide p{text-align:left;font-size:14px}
+.smithGuide .btn{margin-top:16px}
+.smithConfirm>b{font-size:15px;color:#62311c}
+.smithPlans{max-height:350px;display:grid;gap:9px;margin:11px 0 8px}
+.smithRecipe{border:2px solid #a26328;border-radius:13px;padding:10px;background:#fff5d1;display:grid;gap:8px}
+.smithRecipe .smithInputs{gap:18px}
+.smithInputs span small{margin-top:3px}
+.smithOutput{border-radius:10px;padding:7px 5px;gap:6px;color:#fff5cb;background:#275542;font-size:16px}
+.smithOutput .smithPiece{width:44px}
+.smithOutput small{font-size:11px;color:#ffebbb}
+.sheet.drawPage.smithResult{--dusk:#271633;--sky:#78438c;pointer-events:auto}
+.smithResult .pair .btn:not(.green){color:var(--ink);text-shadow:none}
+.smithMade{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;padding:8px 4px;max-height:55%;width:100%}
+.smithMade>div{display:grid;justify-items:center;gap:9px;padding:12px 7px;min-width:132px;border:var(--line);
+  border-radius:14px;background:linear-gradient(#fff8db,#ffc978);box-shadow:inset 0 0 0 3px #fff2bf,0 4px #291b17;color:#482712;text-shadow:none}
+.smithMade .smithPiece{width:77px}
+.smithMade>div:only-child .smithPiece{width:103px}
+.smithMade b{font-size:16px}

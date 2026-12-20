@@ -36,7 +36,7 @@ window.createRankings=function({data,I,B,btn,dialog,clock,fmt,lv},heroName){
     [[4,106],[0,126],[2,154]],
     [[3,23],[0,28],[5,32],[2,34],[1,36],[2,43]]
   ];
-  let active=0,scrollTop=0;
+  let active=0,scrollTop=0,close='home';
   const player=()=>({name:heroName(),level:lv(),me:true,order:sample.length});
   const count=()=>active===2?tower.limit:campaign.stages.length;
   const key=n=>n+(active===0?'N':'H');
@@ -65,6 +65,10 @@ window.createRankings=function({data,I,B,btn,dialog,clock,fmt,lv},heroName){
       ${place(p)}${avatar(p)}<div class="rankName"><small>${label}</small>${self?p.name:nick(p)}</div>
       <strong class="rankScore">${score}</strong></div>`;
   }
+  function open(index,back){
+    close=back;
+    show(index);
+  }
   function show(index,offset=0){
     if(!Number.isInteger(index)||!tabs[index])return;
     active=index;
@@ -82,7 +86,7 @@ window.createRankings=function({data,I,B,btn,dialog,clock,fmt,lv},heroName){
       <div class="rankList" tabindex="0" aria-label="${title}" data-scroll>${list.slice(3).map(p=>row(p)).join('')}</div>
       ${row(mine,true)}
       <div class="rankTabs">${tabs.map(([,label,,name],i)=>B('rankTab:'+i,label,i===index?'selected':'',name,i===index)).join('')}</div>`,
-      {icon:'trophy',cls:'rankBoard'});
+      {icon:'trophy',cls:'rankBoard',close});
     const sheet=document.querySelector('#overlay .rankBoard');
     sheet.querySelector('.rankList').scrollTop=offset;
     sheet.querySelector('.rankList').focus({preventScroll:true});
@@ -124,5 +128,6 @@ window.createRankings=function({data,I,B,btn,dialog,clock,fmt,lv},heroName){
       <b>我的排名</b><p>通關後再開啟就能看到新名次。榜上的 NPC 已先上榜，名字與成績均為模擬資料。</p>
       <b>戰力、魅力與公會</b><p>這三榜僅展示 NPC。公會榜比較鄰近伺服器的公會總戰力，其他榜只看本服。</p></div>`,'rankRules');
   }
-  return {ranking:()=>show(0),rankTab:show,rankInfo,rankProgress,rankBack:()=>show(active,scrollTop)};
+  return {ranking:()=>open(0,'home'),towerRank:()=>open(2,'retower'),
+    rankTab:show,rankInfo,rankProgress,rankBack:()=>show(active,scrollTop)};
 };

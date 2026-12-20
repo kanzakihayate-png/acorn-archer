@@ -43,10 +43,6 @@
   }
   // 舊印記只讀取歷史加成，不用外觀近似的聖物替代，也不再抽出。
   const R=window.RelicMath,W=window.RelicWish;
-  window.SealMath=Object.freeze({
-    valid:d=>valid(d)&&(!R||R.valid(d))&&(!W||W.valid(d)),
-    init(d){init(d);R?.init(d)},bonus
-  });
   const stats={
     HurtReduceForMonster:'小怪減傷',HurtReduceForElite:'菁英減傷',HurtReduceForBoss:'Boss減傷',
     HurtReduceForFly:'飛行減傷',HurtReduceForGround:'地面減傷',GoldDungeonGold:'金幣洞窟金幣',MoveSpeed:'移動速度',
@@ -62,10 +58,18 @@
     ExDragonMissRate:'巨龍閃避',ExBatterRate:'連擊率',ExGriffinDis:'獅鷲距離',PlantAttack:'植物攻擊'
   };
   const trim=n=>+n.toFixed(4);
-  const specialText=(k,v)=>{
+  function specialStat(k,v){
     const key=k.replace('%',''),flat=key==='ExGriffinDis';
-    return (stats[key]||key)+' +'+trim(v*(k.endsWith('%')||flat?1:100))+(flat?'':'%');
+    return {name:stats[key]||key,value:trim(v*(k.endsWith('%')||flat?1:100)),unit:flat?'':'%'};
+  }
+  const specialText=(k,v)=>{
+    const {name,value,unit}=specialStat(k,v);
+    return name+' +'+value+unit;
   };
+  window.SealMath=Object.freeze({
+    valid:d=>valid(d)&&(!R||R.valid(d))&&(!W||W.valid(d)),
+    init(d){init(d);R?.init(d)},bonus,effect,specialStat,specialText
+  });
   const specialRows=s=>Object.entries(s).filter(([,v])=>v).map(([k,v])=>'<span>'+specialText(k,v)+'</span>').join('');
   const stars=n=>'<span class="relicStars" aria-label="'+n+' 星">'+Array.from({length:5},(_,i)=>
     '<i class="rs'+(n>i+10?3:n>i+5?2:n>i?1:0)+'">★</i>').join('')+'</span>';

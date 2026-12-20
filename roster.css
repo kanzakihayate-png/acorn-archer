@@ -1,4 +1,4 @@
-/* 三頁共用裝備的場景高度和分頁位置。上方保留出戰狀態，下方才更換選項。 */
+/* 裝備與符文共用場景高度和分頁位置。 */
 .gearHub .wardrobe.roster-display{
   grid-template-columns:1fr 1.78fr;grid-template-rows:27px minmax(0,1fr) 50px;
   gap:6px 8px;padding:7px 12px 15px
@@ -62,7 +62,7 @@
 .gearHub .wardrobe.runeBoard{grid-template-columns:52px minmax(0,1fr) 52px;grid-template-rows:1fr;position:relative;gap:3px;padding:6px 16px 17px}
 .runeBoard aside{display:flex;flex-direction:column;justify-content:space-between;align-items:center;min-height:0}
 .runeBoard figure{position:relative;margin:0;min-width:0;height:100%}
-.runeBoard .gro-fox{position:absolute;inset:0 0 25%;height:75%}
+.runeBoard .gro-fox{position:absolute;inset:0 0 64px;height:auto}
 .runeSpecial{position:absolute;inset:0 0 0;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 .runeSpecial button{pointer-events:auto}
 .runeBoard figcaption,.runeBoard footer{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:5px;align-items:center;justify-content:center}
@@ -71,59 +71,205 @@
 .runeBoard figcaption .icon{width:19px;height:19px}
 .runeBoard footer{white-space:nowrap;background:#392118ec;border:2px solid #eaae57;box-shadow:0 1px 0 1px var(--ink);border-radius:18px;bottom:15px;color:var(--milk);font:900 14px/1 var(--num);padding:1px 12px}
 .runeBoard footer .icon{height:21px;width:21px}
-.runeSocket,.runeStone{display:grid;position:relative;place-items:center;aspect-ratio:1;border:2px solid var(--ink);border-radius:12px;background:#f7eac8;box-shadow:0 2px #3a2116,inset 0 0 0 2px #fff8cc,inset 0 -5px #71431e40}
-.runeSocket{width:clamp(44px,44px + var(--extra)*.12,52px);padding:0}
-.runeSocket.empty{background:#74371eeb;box-shadow:inset 0 0 0 2px #ffb764,inset 0 6px #2c190b88,0 2px #401e11}
-.runeSocket.empty.runeType1{background:#214f63ed;box-shadow:inset 0 0 0 2px #85e5e9,inset 0 6px #151e2e66,0 2px #401e11}
-.runeSocket.empty.runeType2{background:#50335eee;border-radius:50%}
-.runeSocket.empty .icon{width:65%;height:65%;filter:sepia(1);opacity:.65}
+.runeSocket,.runeStone{display:grid;position:relative;place-items:center;aspect-ratio:1}
+.runeSocket{width:clamp(48px,48px + var(--extra)*.12,56px);padding:0;flex:none}
+.runeBoard aside:first-child .runeSocket:is(:first-child,:last-child){left:10px}
+.runeBoard aside:last-of-type .runeSocket:is(:first-child,:last-child){right:10px}
+.runeFrame{width:100%;height:100%;position:absolute;inset:0;filter:drop-shadow(0 2px #301821a6)}
+.runeType0{--face:#874322;--shade:#452113;--rim:#ffbb5a}
+.runeType1{--face:#265576;--shade:#142e46;--rim:#88e7ff}
+.runeType2{--face:#60396f;--shade:#331c47;--rim:#eeb2ff}
+.runeSocket.empty .icon{width:51%;height:51%;filter:sepia(1);opacity:.65}
+.runeSocket.empty .runeFrame path:nth-child(3){transform:translateY(2px) scale(.7)}
 .runeStone{width:39px;flex:none}
-.runeStone.runeType1{border-radius:10px 10px 45% 45%}
-.runeStone.runeType2{border-radius:50%}
-.runeStone .icon{width:82%;height:82%}
-.runeGrade1{background:#82dc87}
-.runeGrade2{background:#76c5ff}
-.runeGrade3{background:#ce96f9}
-.runeSocket:not(.empty){border:0;background:none;box-shadow:none}
-.runeSocket .runeStone{width:100%}
-.runeSocket.chosen .runeStone,.runeTile.chosen .runeStone{outline:3px solid #fff589;box-shadow:0 0 0 5px #a44021}
-.runeFilters{flex:none;display:flex;gap:6px;margin:7px 10px}
-.runeFilters button{flex:1;font-size:13px;height:32px;border:2px solid #582b1b;box-shadow:0 1px #582b1b;border-radius:11px;background:#ffefbc}
-.runeFilters .chosen:disabled{filter:none;background:#a9381f;color:var(--milk)}
+.runeStone .icon{position:relative;width:64%;height:64%}
+.runeGrade0{--face:#fff3d6;--shade:#b88857;--rim:#ffe8b4}
+.runeGrade1{--face:#94eb9a;--shade:#248552;--rim:#d2ffa1}
+.runeGrade2{--face:#8edaff;--shade:#3174bb;--rim:#c6f8ff}
+.runeGrade3{--face:#e2acf9;--shade:#9845c4;--rim:#ffd0ff}
+.runeSocket .runeStone{position:absolute;inset:0;width:100%;height:100%}
+:is(.runeSocket,.runeTile).chosen .runeFrame{--edge:#fff7a5;filter:drop-shadow(0 2px #6f320e) drop-shadow(0 0 3px #ffca30)}
+.runeSheet .hubTools{background:linear-gradient(#ffeabd,#f3c778);border-bottom:2px solid #77411f}
+.runeCounts{display:flex;flex:1;justify-content:center;align-items:center;gap:14px;color:#57301b;font-size:13px}
+.runeCounts span+span{border-left:1px solid #bc803e;padding-left:14px}
+.runeCounts b{font:900 14px var(--num);color:#174f40;margin-left:4px}
+.runeFilters{flex:none;display:flex;gap:5px;margin:7px 9px 8px}
+.runeFilters button{flex:1;gap:3px;font-size:13px;height:32px;border:2px solid #582b1b;box-shadow:0 1px #582b1b,inset 0 2px #fff9;border-radius:10px;background:linear-gradient(#fff4d5,#f7d295)}
+.runeFilters .runeFrame{position:static;width:21px;height:21px;--face:var(--rim);filter:none}
+.runeFilters .chosen:disabled{filter:none;background:linear-gradient(#3a876e,#1c5b4d);color:var(--milk);box-shadow:0 1px #582b1b,inset 0 2px #75b398}
 .runeBag,.sheet .campBag{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
-.runeBag{margin:0 9px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px 3px;align-content:start;border:2px solid #633522;background:#b97941;box-shadow:inset 0 3px 6px #51201166;border-radius:12px;flex:1;padding:8px 4px}
+.runeBag{margin:0 9px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 2px;align-content:start;border:2px solid #633522;
+  background:linear-gradient(#99582d,#af6c38);box-shadow:inset 0 3px 7px #5120118c,inset 0 0 0 2px #d59952;border-radius:12px;
+  flex:1;padding:7px 5px;scroll-padding-block:5px;scrollbar-color:#f4bb60 #703e23}
 .runeBag:has(>small){align-content:center}
-.runeBag>small{grid-column:1/-1;color:#fff1bd;text-shadow:0 1px var(--ink);font-size:14px}
-.runeTile{flex-direction:column;gap:5px;color:#fff8e4;height:65px;touch-action:pan-y}
-.runeTile .runeStone{width:43px}
-.runeTile b{font-size:12px;text-shadow:0 1px 0 var(--ink)}
-.runeDetail{border:2px solid #794126;border-radius:11px;background:#fff5d0;margin:6px 9px;padding:4px 8px;flex:none;min-height:78px;display:grid;align-content:center;gap:4px}
-.runeSpec,.runeCompare,.runeHint,.ruinsTitle,.ruinsResult,.ruinsResult>span,.resultRunes,.runeReceipt,.runeReward{display:flex;align-items:center;gap:6px}
+.runeSheet:has(.runeDetail) .runeBag{row-gap:17px}
+.runeBag>small{grid-column:1/-1;display:grid;gap:6px;justify-items:center;color:#fff1bd;text-shadow:0 1px var(--ink);font-size:14px}
+.runeBag>small .icon{width:33px;height:33px}
+.runeTile{flex-direction:column;gap:2px;color:#fff8e4;height:65px;touch-action:pan-y}
+.runeTile .runeStone{width:min(48px,100%)}
+.runeTile b{font-size:12px;text-shadow:0 1px 1px #24110d}
+.runeTile.chosen b{color:#fff499}
+.runeDetail{border:2px solid #794126;border-radius:11px;background:#fff5d0;margin:5px 9px 0;padding:4px 8px;flex:none;display:grid;align-content:center;gap:4px}
+.runeSpec,.runeCompare,.ruinsTitle,.ruinsResult,.resultRunes,.runeReceipt,.runeReward{display:flex;align-items:center;gap:6px}
 .runeSpec{text-align:left;font-size:14px}
-.runeSpec .btn{margin:0 0 3px auto;min-width:62px;font-size:15px;padding:0 10px}
+.runeSheet .runeSpec .btn.mini{margin:0 0 3px auto;min-width:62px;font-size:15px;padding:0 10px}
 .runeSpec .runeStone{width:35px}
 .runeSpec small{font-size:11px;line-height:1.35}
 .runeCompare{background:#24574b;color:#fff4c9;font-size:12px;padding:4px;border-radius:7px;justify-content:center;white-space:nowrap}
-.runeHint{justify-content:center;font-size:14px}
-.runeHint>.icon{width:34px;height:34px}
 .sheet .campBag{max-height:152px;gap:5px;padding:2px}
 .campBag button{touch-action:pan-y}
-.ruinsSheet{width:320px;animation:none}
-.ruinsTitle,.ruinsResult,.ruinsResult>span,.resultRunes,.runeReceipt,.runeReward{justify-content:center}
-.ruinsTitle{color:var(--milk);background:#24574b;border:var(--line);border-radius:13px;padding:5px;margin-bottom:8px}
-.ruinsTitle .icon{height:28px;width:28px}
-.ruinsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#593427;border:var(--line);border-radius:12px;padding:9px;margin-bottom:9px}
-.ruinTile{flex-direction:column;border:2px solid #321f14;box-shadow:inset 0 0 0 2px #efb353,0 3px #251708;background:linear-gradient(#ce8544,#984421);height:73px;color:#ffecac;font:900 32px/1 var(--num);text-shadow:0 2px #662908;border-radius:12px}
-.ruinTile .icon{width:39px;height:39px}
-.ruinTile:disabled{filter:none;opacity:.63}
-.ruinTile:is(.keys,.upgrades,.doubles){opacity:1;background:#ffe9a2;color:var(--ink);font:900 14px/1 var(--print);text-shadow:none}
-.ruinTile.upgrades{background:#d4ecd3}
-.ruinTile.doubles{background:#a4daf2}
-.ruinsResult{margin:0 0 6px}
-.ruinsResult>span{font-size:12px}
-.ruinsSheet>.btn{margin:9px auto 3px}
+.sheet.drawPage.ruinsSheet{--dusk:#221937;--sky:#553e93;--light:#ffe4a0;pointer-events:auto;
+  background:linear-gradient(#16133785,#593ba3a1 40%,#211832ed),url(art/arena-04.webp) center/cover}
+.drawPage.ruinsSheet::before{background:linear-gradient(#1d133b73,transparent 44%,#1c1539df)}
+.drawPage.ruinsSheet.digging::after{top:21%;opacity:.78}
+.ruinsSheet .drawDetail b{display:flex;align-items:center;gap:4px}
+.ruinsSheet .drawDetail b .icon{width:20px;height:20px}
+.ruinsWallet,.ruinsPreview,.ruinsCost strong,.ruinsGuide span,.ruinsWallet span{display:flex;align-items:center;justify-content:center}
+.ruinsWallet{border-radius:22px;background:#1c142cbf;padding:7px 12px;gap:20px;font-size:14px;color:var(--milk)}
+.ruinsWallet span,.ruinsGuide span,.ruinsCost strong{gap:4px}
+.ruinsWallet .icon{width:22px;height:22px}
+.ruinInfoButton{position:absolute;left:12px;top:14px;z-index:5;background:linear-gradient(#497b6c,#235345);color:#fff5d0;
+  font:900 23px/1 var(--print);text-shadow:0 2px #13352d;box-shadow:var(--rise),inset 0 2px #fff5,inset 0 -3px #113d31}
+.ruinInfoButton::before{content:'';position:absolute;inset:-4px;border-radius:50%}
+.ruinsSheet.atEntrance::after{top:43%}
+.ruinEntrance{position:relative;width:100%}
+.ruinEntrance::before{content:'';position:absolute;inset:0 -28px;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 61px 70px at 63px 32%,#ffb743af,transparent),
+    radial-gradient(ellipse 61px 70px at calc(100% - 63px) 32%,#ffb743af,transparent),
+    radial-gradient(ellipse at 50% 52%,#ffdd7a99,transparent 63%)}
+.ruinEntrance .coffer{position:absolute;width:82%;left:9%;top:3%}
+.ruinsSheet.atEntrance .drawDetail b{font-size:17px;color:#fff2be}
+.ruinsSheet.atEntrance .drawDetail .icon{width:30px;height:30px}
+.sheet.ruinsRules{width:328px;padding:37px 14px 20px;display:grid;gap:13px;color:var(--ink)}
+.ruinsRules>p{font-size:16px;color:#613416}
+.ruinsPreview{width:100%;gap:6px}
+.ruinsPreview>div{flex:1;min-width:0;font-size:15px}
+.ruinsPreview small{display:block;color:#764529;font-size:13px}
+.ruinsSheet small{font-size:13px;color:#ffefc6;text-shadow:0 1px 2px #211329}
+.ruinsGuide{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px;padding:9px;
+  border:1.5px solid #dda960;border-radius:13px;background:#fff8d8;font-size:14px;text-align:left}
+.ruinsGuide span{justify-content:start;gap:7px;color:#63371c}
+.ruinsGuide .icon{width:28px;height:28px}
+.ruinNotes{padding-top:10px;border-top:1px solid #d8ab62;font-size:14px;line-height:1.45}
+.ruinNotes b{font-size:15px;color:#9e421b}
+.ruinNotes p{margin-top:5px;color:#684427}
+.ruinsRules .btn{justify-self:center;margin:0;width:160px}
+.ruinsCost strong{font-size:21px}
+.ruinsCost .icon{width:33px;height:33px}
+.ruinsCost small{margin:8px 0 15px}
+.ruinsTitle,.ruinsResult,.resultRunes,.runeReceipt,.runeReward{justify-content:center}
+.ruinsPreview .coffer{display:block;width:100%;margin-bottom:5px;filter:drop-shadow(0 2px 4px #29152b99)}
+.ruinsTitle{flex-direction:column;width:100%;gap:0}
+.ruinPlate .ruinBet{border:1px solid #f9c172;background:#291937db;border-radius:13px;padding:0 6px;color:#ffe18a;font-size:13px;line-height:19px}
+.ruinDisplay{position:relative;width:100%;height:calc(121px + var(--lift)*.43);display:grid;place-items:center;isolation:isolate}
+.ruinDisplay::before{content:"";position:absolute;inset:-8% 3%;background:radial-gradient(closest-side,#ffda90af,transparent);z-index:-1}
+.ruinDisplay.tier1::before{background:radial-gradient(closest-side,#79faffcf,transparent)}
+.ruinDisplay.tier2::before{background:radial-gradient(closest-side,#ffa9ffcb,transparent)}
+.ruinDisplay>div{position:absolute;height:100%}
+.ruinDisplay .coffer{display:block;height:100%;width:auto;overflow:visible;transform-origin:50% 90%}
+.ruinDisplay.paired .frontBox{translate:-18% 0}
+.ruinDisplay .extraBox{height:78%;translate:35% -6%;rotate:8deg}
+.ruinPlate{display:flex;gap:8px;align-items:center;justify-content:center;line-height:25px;padding:0 23px;font-size:16px;
+  background:linear-gradient(90deg,transparent,#271331df 15% 85%,transparent);color:#ffe28e}
+.ruinPlate span{color:#ffeeda;font-size:13px}
+.coffer :is(.lockTurn,.cofferFin,.cofferGuard,.cofferCrest,.cofferLid,.cofferLight){transform-box:fill-box;transform-origin:center}
+.coffer .lockFace{fill:#fff19c}
+.coffer .lockSlot{fill:#341e23}
+.coffer .unlocked .lockTurn{transform:rotate(90deg)}
+.coffer .unlocked .lockFace{fill:#105452}
+.coffer .unlocked .lockSlot{fill:#9dffdf}
+.coffer .unlocked .lockBolt{transform:translateY(22px)}
+.ruinFlight.turning .icon{transform:translateY(-14px) scale(.86) rotate(-41deg)}
+.coffer .cofferLid{transform-origin:50% 0}
+.coffer .cofferInside,.coffer .cofferLight{opacity:0;transform-box:fill-box;transform-origin:50% 100%}
+.isOpen .cofferLid{transform:translateY(-9px) scaleY(.51)}
+.isOpen .cofferInside,.isOpen .cofferLight{opacity:1}
+.ruinsSheet>.ruinDisplay{height:calc(97px + var(--lift)*.38)}
+:is(.ruinsSheet,.ruinsRules) .riseMark,:is(.ruinsSheet,.ruinsRules) .doubleMark{width:28px;height:28px;flex:none}
+:is(.ruinsSheet,.ruinsRules) .doubleMark{display:grid;place-content:center;color:#97f9ff;letter-spacing:-1.3px;white-space:nowrap;
+  font:italic 1000 21px/1 var(--print);-webkit-text-stroke:4px #143354;paint-order:stroke fill;text-shadow:0 3px #095b98}
+.ruinsTally{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:14px}
+.ruinsTally>div{display:flex;align-items:center;gap:5px;padding:4px 13px 4px 8px;background:linear-gradient(#392446,#221836);
+  border-radius:20px;border:2px solid #251528;box-shadow:inset 0 0 0 1px #b89167,0 2px #170f22}
+.ruinsTally .upgrades{color:#91f797;--shine:#4dfa94}
+.ruinsTally .doubles{color:#8af2ff;--shine:#56deff}
+.ruinsSheet .ruinsTally .doubleMark{font-size:19px;margin-right:2px}
+.ruinsTally i{width:13px;height:13px;rotate:45deg;border-radius:3px;background:#130d23;border:1.5px solid #a689ac;margin:0 1px}
+.ruinsTally i:first-of-type{margin-left:4px}
+.ruinsTally i:nth-of-type(3){margin-left:12px}
+.ruinsTally i.lit{background:linear-gradient(135deg,white 6%,var(--shine) 52%,#174b54);border-color:#edffd1;box-shadow:0 0 7px var(--shine)}
+.ruinsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:linear-gradient(#432643,#271835);border:3px solid #20162b;
+  box-shadow:inset 0 0 0 2px #f6ca73,0 5px #160e1f;border-radius:18px;padding:11px 11px 14px;width:calc(264px + var(--lift)*.5)}
+.ruinTile{position:relative;aspect-ratio:1;border:2.5px solid #291724;border-radius:13px}
+.ruinTile:enabled{background:linear-gradient(160deg,#ca7339 35%,#83391f);box-shadow:inset 0 -2px #6a2c1d,0 3px #190e22}
+.ruinTile:enabled::before,.ruinTile:enabled::after{content:"";position:absolute;inset:0 0 7px;pointer-events:none}
+.ruinTile:enabled::before{border-radius:10px;border:2px solid #ffca6b;box-shadow:inset 0 3px #ffe8a0,inset 0 -4px #b2562c,0 2px #76301d;
+  background:radial-gradient(ellipse at 38% 20%,#ffd27880,transparent 70%),linear-gradient(160deg,#edab50,#ce6b33)}
+.ruinTile:enabled::after{background:
+  radial-gradient(ellipse 4px 3px at 18% 25%,#b8652a 87%,transparent),
+  radial-gradient(circle 2px at 28% 30%,#bf702f 80%,transparent),
+  radial-gradient(ellipse 3px 2px at 77% 70%,#a34e24 83%,transparent),
+  radial-gradient(circle 2px at 85% 62%,#b75c26 80%,transparent),
+  radial-gradient(ellipse 7px 1.6px at 30% 74%,#ffbd615c 82%,transparent);
+  filter:drop-shadow(0 1.5px #ffcf75)}
+.ruinTile:enabled:nth-child(even)::after{transform:scaleX(-1)}
+.ruinTile:enabled:nth-child(3n)::after{rotate:180deg}
+.ruinTile:enabled:hover{translate:none}
+.ruinTile:enabled:active{translate:0 2px}
+.ruinTile:enabled:active::before,.ruinTile:enabled:active::after{translate:0 4px}
+.ruinTile:disabled{filter:none;opacity:1;border-color:#1b1125;border-radius:18px;--glow:#bd702e;
+  background:radial-gradient(ellipse at 50% 60%,var(--glow),#32213c 68%);box-shadow:inset 0 7px 0 #150e21a6,inset 0 10px 6px #160d22a6,0 2px #714662}
+.ruinTile.upgrades{--glow:#1e9167}
+.ruinTile.doubles{--glow:#267ab7}
+.ruinTile:disabled :is(.icon,.riseMark,.doubleMark){width:61%;height:61%;translate:0 3px;filter:drop-shadow(0 2px 1px #130b1cd9)}
+.ruinTile:disabled .doubleMark,.ruinFlight .doubleMark{font-size:33px;-webkit-text-stroke-width:5px}
+.ruinFeedback{margin-top:6px;border-radius:22px;background:#1c142ccb;color:#fff2bf;font-size:15px;line-height:30px;padding:0 14px}
+.ruinFlight,.ruinSpark,.ruinDust{position:absolute;left:0;top:0;pointer-events:none;z-index:4}
+.ruinFlight{width:44px;height:44px;filter:drop-shadow(0 0 4px #fff4a4) drop-shadow(0 1px 3px #713815)}
+.ruinFlight :is(.icon,.riseMark,.doubleMark){width:100%;height:100%}
+.ruinSpark,.ruinDust{margin:-7px -5px;width:10px;height:14px;transform:scale(0);background:#fffbc4;
+  clip-path:polygon(50% 0,67% 36%,100% 50%,68% 61%,50% 100%,33% 65%,0 50%,34% 39%)}
+.ruinSpark:nth-child(odd){background:#ffd445}
+.ruinDust{width:9px;height:7px;clip-path:none;background:#c27a34;border:1.5px solid #72391c;border-radius:45% 30% 65% 20%}
+@media(prefers-reduced-motion:no-preference){
+  .ruinFlight.turning,.justFreed .lockTurn{animation:ruinTurn .36s ease-in-out}
+  .justFreed .lockBolt{animation:ruinRetract .4s ease-out}
+  .justFreed .lockFace{animation:ruinFace .39s ease-out}
+  .justFreed .lockSlot{animation:ruinSlot .39s ease-out}
+  .upgrading .coffer{animation:ruinRise .52s ease-out}
+  .upgrading .cofferFin{transform-origin:100% 75%;animation:ruinWing .44s .07s backwards}
+  .upgrading .cofferGuard{animation:ruinGuard .32s ease-out}
+  .upgrading .cofferCrest{animation:ruinCrown .42s .09s backwards}
+  .doubling .extraBox{animation:ruinDouble .55s ease-out}
+  .doubling .frontBox{animation:ruinShift .42s ease-out}
+  .digging .isOpen .cofferLid{animation:ruinLift .55s ease-out}
+  .digging .isOpen .cofferInside{animation:ruinHinge .33s ease-out}
+  .digging .isOpen .cofferLight{animation:ruinShine .47s .1s backwards}
+  .ruinsResult>div{animation:ruinPrize .35s backwards}
+  .ruinsResult>div:nth-child(2){animation-delay:.09s}
+}
+@keyframes ruinTurn{0%,9%{transform:rotate(0)}68%{transform:rotate(99deg)}88%,100%{transform:rotate(90deg)}}
+@keyframes ruinRetract{0%,52%{transform:none}89%{transform:translateY(24px)}}
+@keyframes ruinFace{0%,52%{fill:#fff19c}72%{fill:#39bba0}}
+@keyframes ruinSlot{0%,52%{fill:#341e23}73%{fill:white}}
+@keyframes ruinRise{0%{transform:scale(1.08,.83);filter:brightness(1.65)}41%{transform:translateY(-3px) scale(1.04,1.045)}70%{transform:scale(1.03,.95)}}
+@keyframes ruinWing{0%{transform:rotate(-65deg) scaleX(.12)}68%{transform:rotate(9deg) scaleX(1.13)}}
+@keyframes ruinGuard{0%{transform:translate(-11px,4px) rotate(-22deg)}70%{transform:translateX(3px)}}
+@keyframes ruinCrown{0%{transform:translateY(14px) scale(.2)}63%{transform:translateY(-4px) scale(1.13)}}
+@keyframes ruinDouble{0%{translate:0 5%;rotate:0deg;scale:.65}65%{translate:47% -12%;rotate:14deg;scale:1.05}}
+@keyframes ruinShift{0%{translate:0 0}61%{translate:-20% -5%}}
+@keyframes ruinLift{0%{transform:none}15%{transform:translateY(4px)}53%{transform:translateY(-14px) scaleY(.4)}78%{transform:translateY(-7px) scaleY(.55)}}
+@keyframes ruinHinge{0%,16%{transform:scaleY(.2)}100%{transform:scaleY(1)}}
+@keyframes ruinShine{0%{opacity:0;transform:scaleY(.1)}60%{opacity:1;transform:scaleY(1.12)}}
+@keyframes ruinPrize{0%{transform:translateY(28px) scale(.7);opacity:0}72%{transform:translateY(-5px) scale(1.04)}}
+.ruinsResult{gap:13px}
+.ruinsResult>div{display:grid;justify-items:center;gap:6px;min-width:130px;padding:14px;background:linear-gradient(#fff6d3,#ffda9e);
+  border:var(--line);border-radius:15px;box-shadow:inset 0 0 0 3px #fff3d3,0 5px #281c19;color:var(--ink);text-shadow:none;font-size:20px}
+.ruinsResult>div small{font-size:15px;color:#794521;text-shadow:none}
+.ruinsResult>div .runeStone{width:86px;margin-bottom:5px}
+.ruinsResult>div:only-child .runeStone{width:108px}
 .resultRunes{margin-top:5px;font-size:13px;color:#21564c}
 .runeReceipt{padding:2px 8px;gap:4px;border:1.5px solid #784628;background:#ffedac;border-radius:9px}
-.resultRunes .runeStone,.ruinsResult .runeStone{width:28px}
+.resultRunes .runeStone{width:28px}
 .runeReward{flex-direction:column;gap:10px;margin-bottom:15px}
 .runeReward .runeStone{width:72px}

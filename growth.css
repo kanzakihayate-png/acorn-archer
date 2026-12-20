@@ -15,8 +15,8 @@
 }
 /* 六個部位、單排主頁籤和備品庫同屏。只捲動下方格子，保留上方出戰狀態。 */
 .gearHub .hubBody{display:flex;flex-direction:column;margin:0;overflow:hidden}
-.gearHub .hubBar .money{border-radius:14px;background:#18352f;padding:3px 8px 3px 4px;line-height:1}
-.gearHub .hubBar .money .icon{width:21px;height:21px}
+.gearHub .hubTools .money{border-radius:14px;background:#18352f;padding:3px 8px 3px 4px;line-height:1}
+.gearHub .hubTools .money .icon{width:21px;height:21px}
 .gearHub .wardrobe{
   flex:none;height:clamp(228px,45%,328px);display:grid;
   grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) 36px;
@@ -82,6 +82,34 @@
 .gro-stats>div:first-child{background:#305f54;color:var(--milk)}
 .gro-stats.gro-total>div:last-child{background:#2b725f;color:var(--milk)}
 .gro-stats b+b{border-left:1px solid #9f774f52;font-family:var(--num)}
+.sheet.gro-sheet.statSheet{width:334px;height:min(calc(572px + var(--extra)),682px);display:flex;flex-direction:column;padding:33px 12px 10px}
+.statPower{display:flex;align-items:center;justify-content:center;background:linear-gradient(#326f5d,#19483f);color:var(--milk);border:2px solid var(--ink);border-radius:15px;box-shadow:inset 0 1px #629581,0 2px #ac6d37;font-size:12px;padding:8px 0}
+.statPower span{flex:1;display:flex;align-items:center;justify-content:center;gap:4px}
+.statPower span+span{border-left:1px solid #ffedbc69}
+.statPower .icon{width:21px;height:21px}
+.statPower b{color:#ffeb98;font:900 14px/1.1 var(--num)}
+.statSheet .statTabs{margin:10px 0 6px;gap:6px}
+.statSheet .statTabs button{height:34px;font-size:15px}
+.statScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#996433 #f6d59d;border:2px solid #75442c;border-radius:10px;background:#f6d59d}
+.statScroll :is(section,details,.gro-total){background:#fff8db}
+.statOverview h3,.statSources summary{margin:0;padding:6px 12px;font:900 13px/1.45 var(--print);letter-spacing:1px}
+.statOverview h3{background:#75452c;color:#ffebad}
+.statLine,.statItem{display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;padding:7px 12px;font:800 14px/1.4 var(--print)}
+.statLine{padding-block:5px}
+.statLine:nth-child(odd),.statItem:nth-child(odd){background:#ffedc3}
+.statLine strong{font:900 15px/1.25 var(--print);color:#17634f;white-space:nowrap}
+.statLine small{font-size:11px}
+.statSources .gro-total{margin:0;border:0;border-radius:0}
+.statSources .gro-total>div{grid-template-columns:1.06fr 1fr 1.1fr;font-size:12px;line-height:2.25}
+.statSources .gro-total b+b{font-family:var(--print);font-variant-numeric:tabular-nums}
+.statSources summary{cursor:pointer;text-align:left;color:#4e2a1c;background:linear-gradient(#fff2c7,#f8d692);border-top:1px solid #c59157;line-height:24px}
+.statSources summary span{float:right;background:#835331;color:var(--milk);border-radius:12px;font-size:12px;min-width:26px;text-align:center;letter-spacing:0}
+.statSources details[open] summary{background:#815134;color:#fff1c8}
+.statSources details[open] summary span{background:#64371f}
+.statItem{padding:7px 9px;font-size:12px}
+.statItem b{flex:0 0 34%;overflow-wrap:anywhere}
+.statItem>span{flex:1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:1px 8px;color:#1f6555}
+.statSheet>.btn{margin:8px auto 5px;min-width:184px;flex:none}
 .gro-sheet .gro-roster{margin:0 0 8px}
 .gro-sheet .gro-roster button{height:32px}
 .gro-sheet .gro-short{color:#9b2d17}
@@ -127,21 +155,13 @@
 .gro-sheet>.btn.gro-auto{width:100%;height:35px;font-size:14px;gap:3px;margin:4px auto 8px;padding:0 8px}
 .gro-sheet .tips p{margin:7px 0 9px}
 .gro-sheet .tips .icon{width:27px;height:27px}
-/* 天賦卡冊固定品級分項及抽卡列，中央四欄獨立捲動。 */
+/* 天賦卡冊固定分頁及抽卡列，中央四欄獨立捲動。 */
 .talentHub .hubBody{display:flex;flex-direction:column;overflow:hidden;margin:0 9px;padding-top:6px}
-.talentHub .hubBar .money{padding:3px 7px;background:#18352f;border-radius:16px}
 .talent-grade1{--paper:#fce9c0;--edge:#8e5535;--accent:#ffe9a7}
 .talent-grade2{--paper:#dcf3ff;--edge:#215580;--accent:#76c5fa}
 .talent-grade3{--paper:#eee1ff;--edge:#654786;--accent:#c598f0}
-.gro-sheet .talent-rate-heading{margin:0 0 4px;font-size:14px}
-.gro-sheet .talent-rates{font-size:14px;white-space:nowrap;color:#673783}
-.gro-sheet:has(.talent-rates) p{font-size:12px;line-height:1.4;margin:6px 0}
-.talent-counts{flex:none;display:grid;align-content:center;height:36px}
-.talent-counts>div{display:flex;align-items:center;justify-content:space-between;gap:4px}
-.talent-counts span,.talent-odds .row>span{border:1.5px solid var(--edge);background:var(--paper);box-shadow:inset 0 -3px var(--accent);color:var(--edge);padding:2px 4px 3px;font:900 11px/1.2 var(--print);border-radius:7px}
-.talent-counts span{flex:1;white-space:nowrap}
 .talent-grid{
-  min-height:0;flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:101px;
+  min-height:0;flex:1;margin-top:7px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:101px;
   align-content:start;gap:7px 5px;padding:8px 5px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
   border:2px solid #5b311c;border-radius:12px;box-shadow:inset 0 4px #612f26;
   background:repeating-linear-gradient(#a46139 0 104px,#854124 104px 108px)
@@ -161,6 +181,38 @@
 .talent-art .icon{width:36px;height:36px}
 .talent-unknown{font:900 26px/1 var(--print);color:var(--edge);opacity:.63;text-shadow:0 1px #fff8}
 .talent-panel .talent-unknown{font-size:52px}
+/* 未取得的卡背共用一款橡葉壓紋，四角對稱，中央留給問號。 */
+.talent-card.unowned{
+  --edge:#525252;--accent:#989892;grid-template-rows:1fr;
+  background:
+    linear-gradient(135deg,#fff2 25%,transparent 25% 75%,#fff2 75%) 0 0/16px 16px,
+    linear-gradient(45deg,#fff2 25%,transparent 25% 75%,#fff2 75%) 0 0/16px 16px,
+    linear-gradient(#e8e7e0,#cececa 45%,#bfbeb9)
+}
+.talent-card.unowned::before{
+  content:'';position:absolute;inset:3px 3px 5px;pointer-events:none;
+  background:center/100% 100% no-repeat url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 90' preserveAspectRatio='none'>\
+    <g fill='%23747470' opacity='.78'>\
+      <g id='half'>\
+        <path d='M1 45V9Q9 9 9 1H57Q57 9 65 9V45' stroke='%23747470' stroke-width='1.25' fill='none'/>\
+        <path d='M33 5L36.5 11L33 17L29.5 11Z'/>\
+        <g id='leaf'>\
+          <circle cx='3' cy='3' r='2'/>\
+          <path d='M28 19Q30 14 25 14Q25 9 20 11Q16 6 11 8Q11 13 15 14Q13 18 19 18Q19 23 26 21L32 24Z'/>\
+          <path d='M15 11L28 20' stroke='%23e2e1db' stroke-linecap='round' stroke-width='1.2'/>\
+          <path d='M7 45L10 40L13 45L10 50Z'/>\
+        </g>\
+        <use href='%23leaf' transform='translate(66 0) scale(-1 1)'/>\
+      </g>\
+      <use href='%23half' transform='translate(0 90) scale(1 -1)'/>\
+    </g></svg>");
+  filter:drop-shadow(0 1px #fff9)
+}
+.talent-card.unowned .talent-art{
+  border:2px solid #868682;background:linear-gradient(#f6f5ef,#d4d3cd);
+  box-shadow:inset 0 0 0 2px #fff9,0 1px 0 #fffb;filter:none
+}
+.talent-card.unowned .talent-unknown{font-size:30px;opacity:1;text-shadow:0 1.5px #fff}
 .talent-stars{display:flex;justify-content:center;align-items:center;gap:0}
 .talent-stars i{display:flex;filter:brightness(.45) saturate(.35);opacity:.5}
 .talent-stars .lit{filter:drop-shadow(0 1px 0 #89441b);opacity:1}
@@ -179,9 +231,20 @@
 .talent-values{background:#fff6dd;border:2px solid #75401c;border-radius:12px;font-size:14px}
 .talent-values>div{display:flex;justify-content:space-between;align-items:center;padding:8px 10px}
 .talent-values>div+div{border-top:1px dashed #885333;color:#17543e}
-.talent-odds{max-height:322px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 2px 4px}
-.talent-odds .row.short{min-height:36px;padding:4px 7px;gap:6px}
-.talent-odds .row b{color:#1e583f;font-size:12px}
+.talent-heading{display:flex;align-items:center;gap:10px;margin:0 0 8px;color:#744629;font-size:15px}
+.talent-heading::before,.talent-heading::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,transparent,#bd8646)}
+.talent-heading::after{rotate:180deg}
+.talent-rates{display:flex;gap:5px;margin-bottom:15px}
+.talent-rates span{flex:1;border:1.5px solid var(--edge);background:var(--paper);box-shadow:inset 0 -3px var(--accent);
+  color:var(--edge);padding:6px 0 8px;font-size:13px;border-radius:8px}
+.talent-bonuses{display:grid;grid-template-columns:1fr 1fr;margin:0 0 5px;overflow:hidden;
+  background:#fff6dd;border:2px solid #75401c;border-radius:12px;font-size:13px}
+.talent-bonuses>div{display:flex;align-items:center;justify-content:space-between;padding:9px;color:#79644d}
+.talent-bonuses>div:nth-child(even){border-left:1px solid #ddbe91}
+.talent-bonuses>div:nth-child(n+3){border-top:1px dashed #ddbe91}
+.talent-bonuses dd{margin:0;font-variant-numeric:tabular-nums}
+.talent-bonuses .active{color:var(--ink);background:#ffe5a5}
+.talent-bonuses .active dd{color:#17604a}
 
 /* 揭曉與結果共用整個遊戲畫面，只有按鈕接收點擊，留白交給底下的關閉層。 */
 .sheet.drawPage{
@@ -229,7 +292,25 @@
 .drawActions .btn .icon{width:21px;height:21px}
 .drawPage .btn.drawDismiss{margin:0;height:36px;letter-spacing:1px;border:0;background:none;box-shadow:none;
   font-size:14px;color:#fff4d2;text-shadow:0 2px 2px #102034;text-decoration:underline;text-underline-offset:4px}
+.drawPage .talent-values{width:255px;color:var(--ink);text-shadow:none}
+.drawPage .talent-panel{margin:0;text-shadow:none;box-shadow:0 0 0 3px #ffe38f,0 5px 0 3px #644732,0 5px 24px #fff6ad80,inset 0 0 0 3px #fff8}
+.drawBalance{display:flex;align-items:center;gap:4px;font-size:13px}
+.drawBalance .icon{width:18px;height:18px}
+.supplyChest{display:flex;align-items:center;justify-content:center;width:100%;height:190px;filter:drop-shadow(0 8px 2px #1f161455)}
+.supplyChest .icon{width:88px;height:100%}
+.supplyChest .icon:first-child{scale:-1 1}
+.supplyChest .icon:nth-child(2){width:192px;margin:0 -24px;z-index:1}
+.drawPage-supply .drawDetail{gap:8px}
+.drawPage .drawDetail .btn.drawDismiss{font-size:15px;pointer-events:auto}
 .drawPage .crateResults,.drawPage .sealResults{width:100%;text-shadow:none;overflow:visible}
+/* 每件都列出最終去向，連抽時兩欄顯示裝備。 */
+.crateResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 7px;padding:1px 1px 3px}
+.crateReward{display:grid;grid-template-columns:43px minmax(0,1fr);min-height:54px;gap:1px 3px;align-items:center;justify-items:center;
+  padding:4px 3px;border:2px solid var(--trim);border-radius:12px 10px 13px 11px;color:var(--ink);
+  background:linear-gradient(#fff9db,var(--metal));box-shadow:0 2px #785230,inset 0 -2px #fff8}
+.crateReward .icon{grid-row:1/3;width:40px;height:40px;filter:drop-shadow(0 2px #4b290c33)}
+.crateReward b{font-size:14px;align-self:end}
+.sheet .crateReward small{font-size:12px;color:#423026;align-self:start;white-space:nowrap}
 .drawPage .crateResults.single,.drawPage .sealResults.single{display:flex;justify-content:center;width:100%}
 .drawPage .single :is(.crateReward,.sealReward){width:180px;min-height:206px;grid-template-columns:1fr;padding:12px 6px;gap:5px;
   border:3px solid var(--trim,#ab7335);border-radius:22px;box-shadow:inset 0 0 0 3px #fff9,0 0 0 2px #ffe69b,0 6px 0 2px #4d3529,0 5px 30px #fff1a180}
@@ -237,30 +318,14 @@
 .drawPage:not(:has(.drawPlaying)) :is(.crateReward,.sealReward,.talent-panel,.talent-values){pointer-events:auto}
 .drawPage .single b{font-size:21px}
 .drawPage .single small{font-size:15px}
+.drawPage:has(.crateResults:not(.single)) .drawEmblem{height:calc(51px + var(--lift)*.5);margin-block:1px}
+.drawPage:has(.crateResults:not(.single)) .drawEmblem .icon:nth-child(2){width:68px}
 .drawPage .drawActions[inert]{visibility:hidden}
 .drawPage.drawBackdrop{z-index:4}
 @media(prefers-reduced-motion:no-preference){
-  .sheet.drawPage .drawPlaying{position:static;isolation:auto;overflow:visible}
+  .drawPage .drawPlaying{position:static;isolation:auto;overflow:visible}
   .drawPage:has(.drawPlaying) :is(.drawEmblem,.drawDetail){visibility:hidden}
   .drawPage .drawDismiss{z-index:5}
-  .drawPage .drawPlaying .drawSkip:enabled{position:absolute;border-radius:0;inset:0;z-index:4;overflow:hidden;outline-offset:-4px;
-    translate:none;scale:none;filter:none;--glow:#ffd761;--motion:drawShake}
-  .drawPage .drawPlaying .draw-seal:enabled{--glow:#93f5ea;--motion:drawOrbit}
-  .drawPage .drawPlaying .draw-talent:enabled{--glow:#eeed85;--motion:drawTurn}
-  .drawPage .drawLight{display:flex;align-items:center;justify-content:center;width:100%;height:100%;
-    box-shadow:none;background:radial-gradient(circle,var(--glow),var(--sky) 42%,var(--dusk) 90%);animation:drawLight .76s both}
-  .drawPage .drawLight::before,.drawPage .drawLight::after{content:'';position:absolute;width:640px;aspect-ratio:1;mask-image:radial-gradient(closest-side,black 10%,transparent);
-    background:repeating-conic-gradient(#fff7c35c 0deg 9deg,transparent 10deg 30deg);animation:drawSun .74s ease-out both}
-  .drawPage .drawLight::after{width:142px;border-radius:50%;background:radial-gradient(#fffbe4 12%,transparent 70%);animation:drawGlow .74s both}
-  .drawPage .drawPlaying .drawLight>.icon{width:165px;height:165px;max-height:none;position:relative;filter:drop-shadow(0 6px 1px #30140655);animation:var(--motion) .68s both}
-  .drawPage .drawHint{position:absolute;right:59px;top:16px;bottom:auto;padding:7px 13px;border-radius:15px;color:#fff4cd;background:#142431ba;
-    font-size:14px;line-height:1.2;animation:drawLight .2s var(--drawStart) both}
-}
-
-/* 共用開箱、祈願和天賦揭曉。按鈕只覆蓋獎品，返回鍵隨時可用。 */
-@media(prefers-reduced-motion:no-preference){
-  .sheet:has(>.crateResults,>.sealResults,>.gro-reveal){animation:none}
-  .sheet .drawPlaying{position:relative;isolation:isolate;overflow:hidden}
   .drawPlaying>*{--drawStart:calc(.54s + var(--drawStep)*.075s)}
   .drawPlaying>:not(.drawSkip){animation:drawOpen .35s cubic-bezier(.2,.78,.25,1.18) var(--drawStart) both}
   .drawPlaying:not(.single,.gro-reveal)>:not(.drawSkip){position:relative;
@@ -270,19 +335,18 @@
     font-size:25px;color:#ffe8a6;text-shadow:0 2px #41250f;
     background:repeating-linear-gradient(45deg,#fff1 0 2px,transparent 2px 9px),linear-gradient(#407964,#163f37);
     box-shadow:inset 0 0 0 2px #492711,inset 0 0 0 4px #e9b965;animation:drawCover .38s steps(1) var(--drawStart) both}
-  .drawPlaying .drawSkip:enabled{position:absolute;inset:0;z-index:1;border-radius:12px;overflow:hidden;outline-offset:-4px;
-    translate:none;scale:none;filter:none;--glow:#ffd761;--rim:#9e341e;--motion:drawShake}
-  .drawPlaying .draw-seal:enabled{--glow:#93f5ea;--rim:#293268;--motion:drawOrbit}
-  .drawPlaying .draw-talent:enabled{--glow:#eeed85;--rim:#1c5640;--motion:drawTurn}
+  .drawPlaying .drawSkip:enabled{position:absolute;inset:0;z-index:4;overflow:hidden;outline-offset:-4px;
+    translate:none;scale:none;filter:none;--glow:#ffd761;--motion:drawShake}
+  .drawPlaying .draw-seal:enabled{--glow:#93f5ea;--motion:drawOrbit}
+  .drawPlaying .draw-talent:enabled{--glow:#eeed85;--motion:drawTurn}
   .drawLight{display:flex;align-items:center;justify-content:center;width:100%;height:100%;
-    background:radial-gradient(ellipse,var(--glow),var(--rim) 85%);box-shadow:inset 0 0 0 2px #341c12a8,inset 0 0 0 4px #fff0a670;
-    border-radius:inherit;animation:drawLight .76s both}
-  .drawLight::before,.drawLight::after{content:'';position:absolute;width:420px;aspect-ratio:1;
+    background:radial-gradient(circle,var(--glow),var(--sky) 42%,var(--dusk) 90%);animation:drawLight .76s both}
+  .drawLight::before,.drawLight::after{content:'';position:absolute;width:640px;aspect-ratio:1;mask-image:radial-gradient(closest-side,black 10%,transparent);
     background:repeating-conic-gradient(#fff7c35c 0deg 9deg,transparent 10deg 30deg);animation:drawSun .74s ease-out both}
   .drawLight::after{width:142px;border-radius:50%;background:radial-gradient(#fffbe4 12%,transparent 70%);animation:drawGlow .74s both}
-  .drawPlaying .drawLight>.icon{height:81%;max-height:108px;width:auto;position:relative;filter:drop-shadow(0 4px 1px #30140655);animation:var(--motion) .68s both}
-  .drawHint{position:absolute;right:6px;bottom:6px;padding:4px 9px;border-radius:15px;color:#fff4cd;background:#281b18cf;
-    font-size:13px;line-height:1.2;animation:drawLight .2s var(--drawStart) both}
+  .drawPlaying .drawLight>.icon{width:165px;height:165px;position:relative;filter:drop-shadow(0 6px 1px #30140655);animation:var(--motion) .68s both}
+  .drawHint{position:absolute;right:59px;top:16px;padding:7px 13px;border-radius:15px;color:#fff4cd;background:#142431ba;
+    font-size:14px;line-height:1.2;animation:drawLight .2s var(--drawStart) both}
   @keyframes drawLight{0%,74%{opacity:1}100%{opacity:0}}
   @keyframes drawSun{from{transform:scale(.2) rotate(-48deg)}to{transform:scale(1.35) rotate(12deg)}}
   @keyframes drawGlow{0%,64%{opacity:0;transform:scale(.2)}88%{opacity:.95}100%{opacity:0;transform:scale(2.5)}}
@@ -294,17 +358,6 @@
   @keyframes drawCover{0%{opacity:1}48%,100%{opacity:0}}
 }
 
-/* 每件都列出最終去向，單抽用一張大卡，連抽以兩欄呈現。 */
-.crateResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:346px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1px 1px 3px}
-.crateReward{display:grid;grid-template-columns:36px minmax(0,1fr);gap:1px 3px;align-items:center;justify-items:center;padding:6px 4px;min-height:56px;border:2px solid var(--trim);border-radius:12px 10px 13px 11px;background:linear-gradient(#fff9db,var(--metal));box-shadow:0 2px #785230,inset 0 -2px #fff8}
-.crateReward .icon{grid-row:1/3;width:34px;height:34px;filter:drop-shadow(0 2px #4b290c33)}
-.crateReward b{font-size:14px;align-self:end}
-.sheet .crateReward small{font-size:12px;color:#423026;align-self:start;white-space:nowrap}
-.crateResults.single{grid-template-columns:166px;justify-content:center}
-.crateResults.single .crateReward{grid-template-columns:1fr;gap:4px;padding:12px}
-.crateResults.single .icon{width:76px;height:76px}
-.crateResults.single b{font-size:19px}
-.crateResults.single small{font-size:15px}
 .crateRates{overflow:hidden;border:2px solid var(--ink);border-radius:12px}
 .crateRates>div{display:grid;grid-template-columns:1fr 1.3fr 1.3fr;align-items:center;min-height:34px;background:var(--metal,#285c4b);font-size:14px}
 .crateRates>div:first-child{color:var(--milk)}
@@ -321,4 +374,3 @@
 .sideCrate .sideOffer em{color:#9a3718;font-style:normal;font-weight:900}
 .sideCrate .sideOffer .gro-short{background:#ffdfc0;border:1px solid #b4602a}
 .sideCrate .sideOffer .pair{margin-top:14px}
-.sideCrate .crateResults+p{font-size:15px;line-height:1.5;margin:12px auto 6px}

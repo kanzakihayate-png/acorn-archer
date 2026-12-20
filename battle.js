@@ -400,7 +400,7 @@
     }
     function arrow(q) {
       // 只在離弦的最初幾幀補間握把到碰撞座標的距離，命中和飛行計算不變。
-      const start=launchOffsets.get(q),blend=start?ease(1-(1.7-q.life)/.095):0;
+      const start=launchOffsets.get(q),blend=start?ease(1-(start.life-q.life)/.095):0;
       at(q.x+(start?start.x*blend:0),q.y+(start?start.y*blend:0),q.a,q.scale??1);
       const trail=({ice:'#9ce8ffcc',fire:'#ff913bbf',poison:'#bbef53cf',lightning:'#8ceaffdf'})[q.element]||
         (q.crit?'#ffd132af':'#fff4b994');
@@ -408,6 +408,12 @@
         stroke(-24,0,-8,0,'#a8e0ad9e',4);
         line('M-12 0L-3 -4L12 0L-3 4Z',PAPER,TEAL,1.4);
         stroke(-6,-5,-6,5,GOLD,2);back();return;
+      }
+      if(q.giant){
+        stroke(-30,0,4,0,'#ec793d88',10);stroke(-30,0,4,0,'#ffe175',4);
+        line('M-4 -7L9 0L-4 7',null,'#72361c',5);
+        line('M-4 -7L9 0L-4 7',null,'#ffefd0',2.8);
+        back();return;
       }
       stroke(-22,0,-5,0,trail,3);
       stroke(-10,0,5,0,INK,3); stroke(-10,0,5,0,GOLD,1.25);
@@ -821,6 +827,8 @@
   ]);
   const validRelicStat=(key,value)=>relicStats.has(key)&&Number.isFinite(value)&&value>=0&&
     Number.isSafeInteger(Math.trunc(value));
+  // 屬性明細與戰鬥共用同一份有效聖物詞條。
+  const activeRelics=values=>Object.fromEntries(Object.entries(values||{}).filter(([k,v])=>validRelicStat(k,v)&&v>0));
   const allyStats={107:'FlySwardAttack%',108:'RotateBallAttack%',130:'StallFallHurt%',131:'StallFallHurt%',
     140:'SpriteAttack%',170:'PlantAttack%'};
   function canRestore(s){
@@ -930,8 +938,7 @@
     if(choiceRules===1&&modifiers.levelUpSkillUpRatePct&&validSkillRate(modifiers.levelUpSkillUpRatePct))
       talents.levelUpSkillUpRatePct=modifiers.levelUpSkillUpRatePct;
     // 續戰只讀局內快照。舊檔不追溯新取得的聖物，移速與攻速會由已存的 fleet、haste 還原。
-    const relicSpecial=Object.fromEntries(Object.entries((saved||opts).relicSpecial||{})
-      .filter(([k,v])=>validRelicStat(k,v)&&v>0));
+    const relicSpecial=activeRelics((saved||opts).relicSpecial);
     const hasRelics=Object.keys(relicSpecial).length>0;
     const stat=key=>relicSpecial[key]||0;
     // kind 1 是持續滯空且可越過掩體的飛行單位。跳躍不改變地面分類，variant 不等於精英。
@@ -1018,7 +1025,7 @@
       hit(e,power*(1+stat(key)),id);
     }
     const weapons=choiceRules===1?Forest.makeFieldWeapons({...env,state:fieldState.weapons,hit:hasRelics?weaponHit:hit,
-      repeatShot:target=>shoot(target,true)}):null;
+      shotRate,chargedShot:shoot,repeatShot:target=>shoot(target,true)}):null;
     const allies=choiceRules===1?Forest.makeFieldAllies({...env,state:fieldState.allies,room:rules.room,hit:hasRelics?allyHit:hit,
       onHeart:()=>survival.onHeart()}):null;
     const survival=choiceRules===1?Forest.makeFieldSurvival({...env,state:fieldState.survival,
@@ -1138,6 +1145,8 @@
       });
       world.arrows=w.arrows.map(({target,visited,...q})=>({...q,target:world.enemies[target],
         visited:visited.map(index=>world.enemies[index]).filter(Boolean)}));
+      // 舊檢查點可能在清場與走門期間保留已經停止更新的蓄力彈。
+      if(s.wave>0&&s.completed===s.wave)weapons?.onClear();
       // 前版會保存「奇遇已領，正在空房等出口」。沿用已結算的狀態接戰，不再抽獎或套用能力。
       if(world.exitOpen&&!consecutive&&rewardRoomDone())crossExit();
       paint(world);hud();
@@ -1402,15 +1411,20 @@
         try{weapons?.element(e,type,id)}finally{chaining=false}
       }else weapons?.element(e,type,id);
     }
+    function shotRate(){
+      const quick=boost(lowHealthBonus()?.hastePct||0)*(weapons?.hasteScale()??1)*(survival?.hasteScale()??1);
+      return haste*quick*(owned.has('tempo')?boost(fx.tempo.bonusPct):1);
+    }
     function shoot(target,repeat=false) {
+      const giant=weapons?.giant();
       const duet=owned.has('duet'),n=duet?fx.duet.count:1;
       const fire=owned.has('spark'), pierce=owned.has('pierce');
       const front=hasFieldSkill('fieldFront'),homing=hasFieldSkill('fieldHoming');
       const diagonal=hasFieldSkill('fieldDiagonal'),rear=hasFieldSkill('fieldRear');
       const bounceCount=(hasFieldSkill('fieldBounce')?.bounceCount||0)*count('fieldBounce');
-      const pierceCount=hasFieldSkill('fieldPierce')?.pierceCount??(pierce?fx.pierce.count:0);
+      const pierceCount=giant?giant.ThroughCount-1:hasFieldSkill('fieldPierce')?.pierceCount??(pierce?fx.pierce.count:0);
       const element=hasFieldSkill('fieldFrost')?'ice':hasFieldSkill('fieldBurn')?'fire':undefined;
-      const power=combatAttack()*boost(front?.arrowDamagePct||0)*boost(homing?.projectileDamagePct||0)*
+      const power=combatAttack()*(giant?.ratio??1)*boost(front?.arrowDamagePct||0)*boost(homing?.projectileDamagePct||0)*
         (owned.has('power')?boost(fx.power.bonusPct):1)*
         (duet?pct(fx.duet.damagePct):1)*(pierce?boost(fx.pierce.bonusPct):1);
       shotsFired++;
@@ -1429,10 +1443,11 @@
         const roll=random(),crit=roll<pct(critical.ratePct+talents.critPct+stat('CritRate%')+(survival?.critPct()||0)+(owned.has('lucky')?fx.lucky.chancePct:0));
         rolls.push(roll);
         world.arrows.push({x:x-sin(aim)*offset,y:y+cos(aim)*offset,a,
+          ...(giant?{giant:true,radius:giant.radius*env.unit,weaponSource:'field10205'}:{}),
           ...(repeat?{weaponSource:'field10401'}:{}),
           power:power*(crit?(owned.has('lucky')?fx.lucky.critical:pct(critical.damagePct))+pct(talents.critDmgPct+stat('CritValue%')):1),
-          crit,fire,target:choiceRules===1?(homing?target:null):target,visited:[],pierce:pierceCount,life:1.7,
-          ...(choiceRules===1?{bounceCount,element,speed:408*boost(homing?.projectileSpeedPct||0)}:{})});
+          crit,fire,target:choiceRules===1?(homing?target:null):target,visited:[],pierce:pierceCount,life:giant?.life??1.7,
+          ...(choiceRules===1?{bounceCount,element,speed:(giant?giant.speed*env.unit:408)*boost(homing?.projectileSpeedPct||0)}:{})});
         weapons?.tuneArrow(world.arrows.at(-1));
       }
       if(shotsFired%fx.echo.every===0&&owned.has('echo'))world.arrows.push({x,y,a:p.aim+.3,power:attack*pct(fx.echo.damagePct),
@@ -1443,14 +1458,13 @@
       const hand=grip(p),offset={x:p.x+p.face*hand.x*actorScale-x,y:p.y+hand.y*actorScale-y};
       for(let i=first;i<world.arrows.length;i++){
         const q=world.arrows[i];
-        if(!spirit)launchOffsets.set(q,{x:offset.x+x-q.x,y:offset.y+y-q.y});
+        if(!spirit)launchOffsets.set(q,{x:offset.x+x-q.x,y:offset.y+y-q.y,life:q.life});
       }
       // 追加射擊仍觸發攻擊型技能，但不再排另一輪連射，也不覆蓋主武器的冷卻。
       for(const mod of modules)if(!repeat||mod!==weapons)mod.onShot?.(target);
       play('shoot');p.recoil=1;
       if(repeat)return;
-      const quick=boost(lowHealthBonus()?.hastePct||0)*(weapons?.hasteScale()??1)*(survival?.hasteScale()??1);
-      p.draw=.445/(haste*quick*(owned.has('tempo')?boost(fx.tempo.bonusPct):1));
+      p.draw=(giant?.HoldTime??.445)/shotRate();
     }
     function updatePlayer(dt) {
       const held=(a,b)=>+(keys.has(a)||keys.has(b));
@@ -1464,6 +1478,7 @@
       // 清掉最後一隻便能起步，不必等開門動畫。分裂子體存活時仍為戰鬥速度。
       const travel=explore&&!world.enemies.length?motion.clearMoveFactor:1;
       p.step+=dt*p.walk*17*Math.sqrt(travel);
+      const ready=!world.exitOpen&&!weapons?.giant()&&p.draw<=0&&world.announcement<.36;
       if (moving) {
         const v=dt*154*fleet*travel/(drag?max(size,16):size);
         const edge=field?20:38;
@@ -1474,7 +1489,7 @@
           puff('dust',p.x-p.face*5,p.y+playerRadius*1.6,field?4:7,'#fbe8bdc0',.27,-p.face*40,-17);
           dustTimer=.077/travel;
         }
-        if(weapons?.autonomous()&&p.draw<=0&&world.announcement<.36&&!world.exitOpen){
+        if(ready&&weapons?.autonomous()){
           const target=nearest(p);
           if(target)shoot(target);
         }
@@ -1483,7 +1498,7 @@
         if (target) {
           p.aim=atan2(target.y-target.z-p.y,target.x-p.x);
           if(abs(p.x-target.x)>1) p.face=target.x>=p.x?1:-1;
-          if (p.draw<=0 && world.announcement<.36) shoot(target);
+          if(ready)shoot(target);
         }
       }
       if (!world.exitOpen && owned.has('guard') && (ringCooldown-=dt)<=0 && !world.shield) {world.shield=true;note?.('shield',{why:'regrow'})}
@@ -1518,7 +1533,7 @@
         }
         for(const e of world.enemies) {
           if (e.hp<=0 || q.visited.includes(e) ||
-            (hypot(q.x-e.x,q.y-e.y+e.z)>e.r+5*(q.scale??1)&&!(q.wing&&weapons?.wingHit(q,e)))) continue;
+            (hypot(q.x-e.x,q.y-e.y+e.z)>e.r+(q.radius??5)*(q.scale??1)&&!(q.wing&&weapons?.wingHit(q,e)))) continue;
           if(q.blade){q.life=0;hit(e,q.power*boost(stat('FlySwardAttack%')),'fieldBlade');break}
           const impact=(weapons?.arrowPower(e,q)??q.power)*(q.echo?1:boost(stat('MainWeaponHurt%')));
           hit(e,impact,q.echo?'echo':q.weaponSource||'arrow',q.crit,owned.has('fusion')?attack*pct(fx.fusion.damagePct):0);
@@ -2068,6 +2083,7 @@
       const moving=updatePlayer(dt);
       if(cover.length)deflect(p,playerRadius);
       if(world.announcement<=.36)for(const mod of modules)mod.tick?.(dt,moving);
+      else allies?.pickup();
       shots(dt);
       if(hp>0)friends.forEach((pet,i)=>follow(pet,dt,i));
       for (const e of world.enemies) updateEnemy(e,dt);
@@ -2092,7 +2108,7 @@
       if(timed?timedEnd():!world.enemies.length){
         completed=world.wave;
         note?.('clear',{kills,bonusKills,hits,hp,level,elapsed:seconds(),alive:world.enemies.length});
-        world.bullets=[]; world.arrows=[];
+        world.bullets=[];world.arrows=[];weapons?.onClear();
         if(floor)floorTimes.push(Math.ceil(world.t-floorStart));
         clearing=true; nextTimer=world.wave===waves ? .85 : .56;
         play('coin');hudDelay=0;savePoint();
@@ -2176,4 +2192,5 @@
     };
   };
   window.Arena.canRestore=canRestore;
+  window.Arena.activeRelics=activeRelics;
 })();

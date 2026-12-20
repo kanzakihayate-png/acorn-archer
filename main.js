@@ -65,13 +65,14 @@ const platform=GamePlatform.create({...ACORN_PROJECT,defaults,
       (s.bestProgress===undefined||record(s.bestProgress)&&Object.values(s.bestProgress).every(x=>Number.isSafeInteger(x)&&x>=0))&&
       ['best','stars','milestones','redeemed','belfry'].every(k=>record(s[k]))&&Array.isArray(s.belfry.best)&&RuneInventory.valid(s)&&
       ['gold','gems','energy','regen','potions'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0)&&
+      (s.caveCleared===undefined||Number.isSafeInteger(s.caveCleared)&&s.caveCleared>=0&&s.caveCleared<=ACORN_TABLES.challenges.cave.levels.length)&&
       s.trail.every(r=>record(r)&&/^\d{4}-\d\d-\d\d$/.test(r.day)&&Number.isSafeInteger(r.seconds)&&r.seconds>=0);
   }
 });
 const data=platform.data;
 const L=AcornLog;
 // edit 是驗收面板改帳號資料的唯一入口。戰鬥中不開放，寫入成功後回大廳重畫。
-L.attach({data,platform,key:ACORN_PROJECT.saveKey,page:()=>page,busy:()=>!!arena,bench:(cmd,arg)=>arena?arena.qa(cmd,arg):false,
+L.attach({data,platform,signNames,progressStep,key:ACORN_PROJECT.saveKey,page:()=>page,busy:()=>!!arena,bench:(cmd,arg)=>arena?arena.qa(cmd,arg):false,
   edit(mutate){
     if(arena||!commitChange(mutate))return false;
     growth=createGrowth(shared);origins.clear();home();return true;
@@ -153,7 +154,10 @@ function save(){
   if(!platform.save()){
     if(platform.status==='conflict')notice('其他分頁已更新，這次變更未寫入。');
     else temporary();
-  }else huntPending=false;
+    return false;
+  }
+  huntPending=false;
+  return true;
 }
 const transaction=platform.transaction;
 function commitChange(mutate){
@@ -291,7 +295,8 @@ function rewardEntry(){
   const next=chapterNext(),available=next?.ready,starsReady=readyStar()>=0;
   const hint=available?'領取獎勵':next?`通過 ${next.chapter}-${next.goal} 領取`:'全部已領取';
   const label=hard?'困難通關獎勵':'通關寶箱';
-  return B(hard?'hardChest':'chest',I('chest')+'<span>'+hint+'</span>'+badge(available||starsReady),
+  const chestIcon='<i class="chapterChest">'+I('chest')+badge(available||starsReady)+'</i>';
+  return B(hard?'hardChest':'chest',chestIcon+'<span>'+hint+'</span>',
     'chapterPrize'+(available||starsReady?' claimable':''),label+'，'+hint);
 }
 const progressText=(id=stateKey())=>{
@@ -313,8 +318,7 @@ function bookTabs(active){
   const talent=active==='talents';
   return '<div class="bookTabs">'+[['talents','天賦卡冊'],['taskBook','聖物']].map(([id,label])=>
     B(id,label,id===active?'selected':'',label,id===active)).join('')+
-    B('pets',I('skylark')+'夥伴','bookPets','夥伴圖鑑')+
-    B(talent?'drawOdds':'sealRates','!','bookOdds',talent?'查看抽卡機率':'查看祈願機率')+'</div>';
+    B(talent?'drawOdds':'sealRates','!','bookOdds',talent?'查看天賦加成與抽卡機率':'查看祈願機率')+'</div>';
 }
 const shared={shopWeek:()=>platform.clock.week(),shopClaim:id=>platform.claimed(id),
   shopTransact:(delta,opts)=>platform.transact(delta,opts),isShop:()=>page==='store',pageId:()=>page,shopDay:()=>platform.clock.day(),shopTab:i=>market.shopTab(i),syncShop:refresh,bookTabs,data,save,commitChange,I,B,btn,reportButtons,badge,medal,dialog,notice,play,home,fight,clock,lv,fmt,money};
@@ -322,9 +326,11 @@ const expansion=createBelfry(shared,platform);
 const camp=createCamp(shared,platform);
 const rankings=createRankings(shared,camp.name);
 shared.loadout=camp.stats;
+shared.loadoutSources=camp.sources;
+shared.activeRelics=Arena.activeRelics;
 shared.today=camp.today;
 shared.runeReady=camp.runeReady;
-shared.ruinsDone=camp.ruinsDone;
+shared.ruinsPending=camp.ruinsPending;
 const seals=createSeals(shared,platform);
 const market=createMarket(shared,platform);
 const smith=createSmith(shared,()=>page);
@@ -371,23 +377,28 @@ function change(id){
   lobby.inert=field.inert=modal;
   page=game.dataset.page=id;
 }
+// 原作戰力公式尚未拆出，暫以攻擊 ×6 加生命估算。
+function power(){
+  const {atk,hp}=camp.stats(growth.stats());
+  return Math.round(atk*6+hp);
+}
 function header(){
   const counter=(action,icon,n,label)=>B(action,I(icon)+'<span>'+n+'</span><span class="add">+</span>','counter',label+' '+n);
+  const force=fmt(power());
   return `<div class="status">
-  ${B('stats','<span class="face"><img alt="" src="art/fox.png"></span><span class="name">'+camp.name()+'</span><span>Lv. '+lv()+'</span>','profile','玩家紀錄')}
+  ${B('stats','<span class="face"><img alt="" src="art/fox.png"></span><span class="name">'+camp.name()+'</span><span>Lv. '+lv()+'</span><span class="force">'+I('shield')+force+'</span>','profile','玩家紀錄，戰力 '+force)}
   ${counter('energy','bolt',data.energy+'/'+stamina.cap,'體力')}
   ${counter('store','coin',fmt(data.gold),'金幣')}
-  ${counter('tasks','gem',fmt(data.gems),'寶石')}
-  ${B('menu',I('settings'),'round','選單與設定')}</div>`;
+  ${counter('tasks','gem',fmt(data.gems),'寶石')}</div>`;
 }
 function navigation(active='home'){
-  const available=!platform.claimed(camp.today().claim)||(camp.runeReady()&&!camp.ruinsDone());
+  const available=!platform.claimed(camp.today().claim)||(camp.runeReady()&&(camp.ruinsPending()||data.signItems.signItem125>0));
   return '<nav aria-label="主要功能" class="nav">'+[['store','store','商店'],['equip','gear','裝備'],['home','map','戰役'],['collection','cards','收藏'],['activities','calendar','活動']].map(([k,i,t])=>B(k,I(i)+'<span>'+t+'</span>'+badge(k==='activities'&&available),k===active?'sel':'',t)).join('')+'</nav>';
 }
 function home(){
   rewardPreview=null;
   clearHubBackdrop();
-  towerFloor=0;delete body.dataset.floor;delete body.dataset.goldCave;delete body.dataset.campaignArt;
+  towerFloor=0;delete body.dataset.floor;delete body.dataset.campaignArt;delete body.dataset.goldCave;
   journal.length=0;summary=null;
   outing=null;refresh();change('lobby-home');body.dataset.stage=stage;body.classList.remove('inGame');
   overlay.hidden=field.hidden=true;lobby.hidden=false;overlay.innerHTML='';Sound.scene('home');
@@ -402,23 +413,24 @@ function home(){
   ${B('prev',I('arrow'),'round prev','上一關')}
   ${chapterHeading()}
   ${B('next',I('arrow'),'round','下一關')}</div>
-  <div class="rewardDock">${medal('hunt','leaf','遊獵',huntQuote().steps>0)}${rewardEntry()}${expansion.towerButton()}</div>
+  <div class="rewardDock">${medal('hunt','leaf','遊獵',huntQuote().steps>0)}${rewardEntry()}</div>
   ${B('start',I(locked?'lock':'play')+'<span>'+startLabel+'</span><span class="entryCost">'+entryCost+'</span>','playNow',
     startLabel+'，'+(locked||practice?entryCost:'消耗 '+stamina.entry+' 體力'))}
-  ${B('hard',I(hard?'fire':'target')+'<span>'+(hard?'困難':'普通')+'</span>'+I('arrow'),'difficulty'+(hard?' hard':''),hard?'困難，切換為普通':'普通，切換為困難')}
+  ${B('hard','<span class="modeKnob" aria-hidden="true">'+I(hard?'fire':'target')+'</span>'+I('arrow'),'difficulty'+(hard?' hard':''),hard?'困難，切換為普通':'普通，切換為困難')}
   </div>
   ${header()}
-  <div class="dock left">${medal('ranking','trophy','排行榜')}${expansion.petsButton()}</div>
+  ${B('menu',I('menu'),'round menuButton','選單')}
+  <div class="dock left">${medal('ranking','trophy','排行榜')}</div>
   <div class="dock right">${medal('tasks','scroll','任務',[0,1,2,3].some(canClaim))}${medal('inventory','bag','背包')}</div>${navigation()}`;
   if(!arena&&data.activeRun)offerRun();
 }
 function dialog(id,title,content,{close='home',cls='',icon,tools=''}={}){
   if(close&&origins.has(id))close=origins.get(id);
   change(id);overlay.hidden=false;
-  // 續抽補購暫時蓋在原結果上。任何下一頁都移除這份不可操作的底圖。
+  // 補購與說明窗保留原畫面為不可操作的底圖，切頁時移除。
   game.querySelector(':scope > .drawBackdrop')?.remove();
   const result=overlay.querySelector('.drawPage');
-  if(result&&['key-buy','seal-buy','side-buy','crate-rates','ruins-cost'].includes(id)){
+  if(result&&['key-buy','seal-buy','side-buy','crate-rates','ruins-cost','ruins-info','smith-confirm','smith-guide'].includes(id)){
     result.inert=true;
     result.setAttribute('aria-hidden','true');
     result.classList.add('drawBackdrop');
@@ -426,9 +438,10 @@ function dialog(id,title,content,{close='home',cls='',icon,tools=''}={}){
   }
   if(cls.split(' ').includes('hubPage')){
     clearHubBackdrop();
+    // 底部導覽分頁與大廳共用常駐玩家列，靠導覽切換，不設關閉鈕。由其他頁跳轉進來時，左側保留返回來源的按鈕。
+    const back=close==='home'?'':B(close,I('arrow'),'round cross',close.startsWith('shopTab:')?'返回商店':'返回背包');
     overlay.innerHTML=`<article class="sheet ${cls}" aria-label="${title}">
-      <header class="hubBar"><h2>${icon?I(icon):''}${title}</h2>${tools}
-        ${B(close,I('close'),'round cross',close==='home'?'返回戰役':close.startsWith('shopTab:')?'返回商店':'返回背包')}</header>
+      <header class="hubBar">${header()}</header>${back||tools?'<div class="hubTools">'+back+tools+'</div>':''}
       <div class="hubBody" data-scroll>${content}</div>
       ${navigation(id==='equipment'||id.startsWith('roster-')?'equip':['talents','task-book'].includes(id)?'collection':id)}</article>`;
     return;
@@ -458,7 +471,7 @@ function taskTrack(){
       return B('stamp:'+j,I(done?activityIcon(reward):'chest')+`<b>${goal}</b>`+(done?I('check'):badge(ready)),
         'task-chest '+(done?'task-opened':ready?'task-lit':'task-locked'),goal+' 活躍 · '+detail+' · '+state,done||!ready);
     }).join('')}</div>
-    <small>活躍上限 ${activityCap} 點，開啟寶箱領取資源不扣點。</small></div>`;
+    <div class="task-caption">${I('calendar')}${tab===2?'週一':''}更新倒數 <time data-reset="${tab===2?'week':'day'}">${market.resetLeft(tab===2?'week':'day')}</time></div></div>`;
 }
 // 領取後當日仍展示本次獎勵。舊版已領過且沒有天數的當天回傳 -1。
 const signIndex=()=>(data.signInCount-Number(taskDone(0,0)))%signIn.length;
@@ -466,32 +479,33 @@ const signText=([key,n])=>(signNames[key]||prizeKinds[key][1])+' × '+fmt(n);
 function signInventory(){
   const held=Object.entries(data.signItems).filter(([,n])=>n>0);
   if(!held.length)return '';
-  return `<div class="row">${I('bag')}<div><b>持有物品 · 暫未開放使用</b>
+  return `<div class="row">${I('bag')}<div><b>持有物品</b>
     ${held.map(item=>'<small>'+signText(item)+'</small>').join('')}</div></div>`;
 }
 function tasks(){
   refresh();
   const title=['每日簽到','每日任務','每週任務','冒險成就'][tab];
-  const hint=['每天午夜更新，累計 '+signIn.length+' 天後循環','每天午夜更新','每週一午夜更新','每項成就限領一次'][tab];
+  const hint=tab===0?'每天午夜更新，累計 '+signIn.length+' 天後循環':'每項成就限領一次';
   const rank=t=>t.done?2:t.ready?0:1;
   const order=t=>tab===1&&t.j===6?-1:t.j;
   const rows=taskRows(tab).sort((a,b)=>rank(a)-rank(b)||order(a)-order(b));
   const summary=taskMarks[tab]?taskTrack():`<div class="task-summary">${I(tab===3?'trophy':'calendar')}
     <div><b>${tab===3?'成就獎勵':'今日簽到'}　已領 ${rows.filter(t=>t.done).length} / ${rows.length}</b>
     <small>${rows.some(t=>t.ready&&!t.done)?'下方有獎勵可領取':rows.every(t=>t.done)?'已全部領取':'完成下方目標即可領取'}</small></div></div>`;
-  dialog('task',title,`<div class="tabs">${['簽到','每日','每週','成就'].map((t,i)=>B('tab:'+i,t+badge(canClaim(i)),tab===i?'active':'')).join('')}</div>
-    ${summary}<div class="task-caption">${I(tab===3?'trophy':'calendar')}${hint}</div><div class="rows">${rows.map(t=>{
+  // 分頁掛在面板下緣。每日、每週的重置倒數在活躍寶箱下方。
+  dialog('task',title,`${summary}${taskMarks[tab]?'':'<div class="task-caption">'+I(tab===3?'trophy':'calendar')+hint+'</div>'}<div class="rows">${rows.map(t=>{
       const {j,icon,title,progress,goal,g,value,points,done,ready}=t;
       const command=done||ready?'claim:'+j:tab===2&&j===2?'smith':icon==='gear'?'equip':tab===1&&j===4?'hunt':tab===1&&j===5?'quickHunt':'map';
       const state=done?'done':ready?'ready':'open';
       const index=tab===0&&j===0?signIndex():null;
       const reward=index===null?'':index<0?'<small>明天從第 1 天開始</small>':
         Object.entries(signIn[index]).map(item=>'<small>'+signText(item)+'</small>').join('');
-      return `<div class="row task-row" data-task="${j}" data-state="${state}">${I(icon)}
+      return `<div class="row task-row" data-task="${j}" data-state="${state}">${points?'<b class="task-points">+'+points+' 活躍</b>':I(icon)}
         <div><b>${index!==null&&index>=0?'第 '+(index+1)+' 天簽到':title}</b>${reward||
-          '<small>'+Math.min(progress,goal)+' / '+goal+(value?'<span>'+I(gifts[g][0])+value+'</span>':'')+(points?'<em>+'+points+' 活躍</em>':'')+'</small>'}</div>
+          '<small>'+Math.min(progress,goal)+' / '+goal+(value?'<span>'+I(gifts[g][0])+value+'</span>':'')+'</small>'}</div>
         ${btn(command,done?'已領取':ready?'領取':'前往',ready&&!done?'green':'',done)}</div>`;
-    }).join('')}${tab===0?signInventory():''}</div>`,{icon:'scroll',cls:'task-sheet task-center'});
+    }).join('')}${tab===0?signInventory():''}</div>
+    <div class="tabs">${['簽到','每日','每週','成就'].map((t,i)=>B('tab:'+i,t+badge(canClaim(i)),tab===i?'active':'')).join('')}</div>`,{icon:'scroll',cls:'task-sheet task-center'});
 }
 const prizeKinds={gold:['coin','金幣'],gems:['gem','寶石'],potions:['potion','復活藥水'],keys:['chest','寶箱鑰匙'],scrolls:['scroll','強化卷軸'],dewKeys:['dewKey','晨露鑰匙'],duskKeys:['duskKey','暮星鑰匙'],wishStones:['star','祈願石']};
 const prizeKey=r=>Object.keys(prizeKinds).find(k=>Object.hasOwn(r,k));
@@ -663,7 +677,7 @@ function stars(){
       <small>${goal}</small><small>受擊 ≤ ${info.hits} 次　·　不復活</small></div>${btn('starStart:'+i,label,'green mini',!!blocked)}</div>`;
   }).join('');
   dialog('star-list',difficult?'困難星級挑戰':'星級挑戰',`${prizeHeader()}
-    <div class="rows">${rows}</div>${prizeTabs(true)}`,{cls:'stageRewards starSheet'});
+    <div class="rows" data-scroll tabindex="0" aria-label="各章星級條件">${rows}</div>${prizeTabs(true)}`,{cls:'stageRewards starSheet'});
 }
 function starChest(){
   const count=totalStars(),list=starRewards[modeKey()];
@@ -673,7 +687,7 @@ function starChest(){
       ${btn('starClaim:'+i,done?I('check')+'已領取':ready?'領取':'差 '+(r.goal-count)+' 星','green',!!done||!ready)}</div>`;
   }).join('');
   dialog('star-chest',rewardHard()?'困難星級寶箱':'星級寶箱',`<div class="starTally">${I('star')}累計 ${count} / ${maps.length*3} 星</div>
-    <div class="rows">${rows}</div>`,{close:'stars',icon:'chest',cls:'starLoot'});
+    <div class="rows" data-scroll tabindex="0" aria-label="累計星數獎勵">${rows}</div>`,{close:'stars',icon:'chest',cls:'starLoot'});
   const next=list.findIndex(r=>!data.starClaims[starKey(r)]);
   if(next>=0)focusRow('starClaim:'+next);
 }
@@ -689,18 +703,22 @@ function claimStar(n){
 function records(){
   dialog('records','冒險紀錄',`<div class="lead">${camp.name()}　Lv. ${lv()}　·　擊敗 ${data.kills} 隻怪物</div>
   <small>${xpText()}　·　最快時間與星數含舊版紀錄</small>
-  <div class="rows"><div class="row table"><b>最快通關</b><b>普通</b><b>困難</b></div>
+  <div class="rows" data-scroll tabindex="0" aria-label="各章最快通關"><div class="row table"><b>最快通關</b><b>普通</b><b>困難</b></div>
   ${maps.map((t,i)=>`<div class="row table"><b>${t}</b>${['N','H'].map(k=>{const id=(i+1)+k;return `<strong>${data.best[id]!=null?clock(data.best[id]):'—'}${data.stars[id]!=null?' ★'+data.stars[id]:''}</strong>`}).join('')}</div>`).join('')}</div>
-  <p>共冒險 ${data.runs} 次　通關 ${data.wins} 次</p>${btn('home','回大廳')}`,{icon:'trophy'});
+  <p>共冒險 ${data.runs} 次　通關 ${data.wins} 次</p>${btn('home','回大廳')}`,{icon:'trophy',cls:'records-sheet'});
 }
+// 左側抽屜。點遮罩或下方關閉鈕回大廳。
 function menu(){
+  const entry=(id,ic,t)=>B(id,I(ic)+'<span>'+t+'</span>','drawerItem',t);
+  dialog('side-menu','選單',`<div class="drawerHead"><span class="face"><img alt="" src="art/fox.png"></span>
+    <b>${camp.name()}</b><small>Lv. ${lv()}</small></div>
+    <div class="drawerList">${entry('settings','settings','設定')}${entry('inventory','bag','背包')}
+    ${entry('help','bow','玩法說明')}${entry('stats','trophy','冒險紀錄')}</div>`,{cls:'drawer sideDrawer'});
+}
+function settings(){
   const toggle=(id,ic,t,v)=>B(id,`${I(ic)}${t}<b class="switch ${v?'yes':''}">${v?'開':'關'}</b>`,'row toggle');
-  dialog('side-menu','選單',`<div class="rows">${toggle('music','music','音樂',data.music)}${toggle('sfx','speaker','音效',data.sfx)}
-    ${B('equip',I('gear')+'裝備'+I('arrow'),'row toggle')}
-    ${B('store',I('store')+'森林商店'+I('arrow'),'row toggle')}
-    ${B('help',I('bow')+'玩法說明'+I('arrow'),'row toggle')}
-    ${B('stats',I('trophy')+'冒險紀錄'+I('arrow'),'row toggle')}</div>
-    ${btn('home','返回戰役','green')}`,{icon:'settings',cls:'drawer'});
+  dialog('settings','設定',`<div class="rows">${toggle('music','music','音樂',data.music)}${toggle('sfx','speaker','音效',data.sfx)}</div>`,
+    {icon:'settings',close:'menu'});
 }
 function help(){
   dialog('help','玩法說明',`<div class="tips"><p>${I('boot')}拖曳畫面、按方向鍵或 WASD 移動，避開敵人和紅色警示。</p>
@@ -786,11 +804,11 @@ function inspectLive(n=0){
     ${btn('returnView','回到傷害統計','green')}`,{close:'returnView',icon:'target'});
 }
 function events(){
-  dialog('events','首勝好禮',`<div class="pair">${btn('camp','英雄與符文','green')}${btn('daily','金幣洞窟')}</div><div class="rows">${maps.map((name,i)=>['N','H'].map(k=>{
+  dialog('events','首勝好禮',`<div class="pair">${btn('camp','英雄與符文','green')}${btn('daily','金幣洞窟')}</div><div class="rows" data-scroll tabindex="0" aria-label="各章首勝獎勵">${maps.map((name,i)=>['N','H'].map(k=>{
     const id=(i+1)+k,last=chapterTrack(k).find(r=>r.id===id&&r.last);
     const loot=Object.entries(last.items).map(([key,n])=>chapterItems[key][1]+' × '+fmt(n)).join('、');
     return `<div class="row short">${I('chest')}<div>${name} · ${k==='N'?'普通':'困難'}<small>${last.done?'已領取':loot}</small></div>${btn('gift:'+id,'查看','green')}</div>`;
-  }).join('')).join('')}</div>`,{icon:'calendar'});
+  }).join('')).join('')}</div>`,{icon:'calendar',cls:'events-sheet'});
 }
 function store(){
   refresh();
@@ -939,7 +957,10 @@ function fight(floor,practice=false,journey=null,run=null){
   <div class="meter" role="group" aria-label="戰鬥進度"><div class="read"><b id="level"></b><span class="waveCounter" id="wave"></span></div>
   <div class="xp" role="progressbar" aria-label="${floor?'本波清場進度':'經驗值'}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
   ${goals?.art&&!goals.timed?'<div class="waveTrack" aria-hidden="true"><div class="waveTrackNumbers"></div></div>':''}</div>
-  ${B('speed','1×','round speed','切換速度')}</div>
+  <span class="hudCoins" role="status" aria-label="本局金幣">${I('coin')}<b>0</b></span></div>
+  ${B('speed','1×','round speed','切換速度')}
+  ${goals?`<div class="starGoals" role="group" aria-label="三星條件">${[goals.timed?'target':'clocktower','shield','potion'].map((icon,i)=>
+    `<div class="starGoal" data-goal="${i}">${I('star')}${I(icon)}<b></b></div>`).join('')}</div>`:''}
   ${goals?.walk?'<div class="roomRoute" role="status"></div>':''}
   ${B('cast',I('leaf')+'<b></b>','castBtn','落葉狂風，空白鍵施放')}
   <div class="guide"></div>`;
@@ -1094,6 +1115,17 @@ function update(s){
   const bar=$('#hud .xp'),percent=s.xp*100;
   bar.firstElementChild.style.width=percent+'%';
   bar.setAttribute('aria-valuenow',Math.round(percent));
+  put('#hud .hudCoins b',fmt(s.coins));
+  // 右側三星條件即時讀數，星星只在條件仍成立時亮起。
+  if(goals){
+    const met=[goals.timed?s.kills>=goals.goal:s.seconds<=goals.time,s.hits<=goals.hits,!revived];
+    const reads=[goals.timed?s.kills+'/'+goals.goal:clock(s.seconds),s.hits+'/'+goals.hits,Number(revived)+'/0'];
+    for(const node of hud.querySelectorAll('.starGoal')){
+      const i=+node.dataset.goal,lit=met[i]?'1':'0';
+      if(node.dataset.met!==lit)node.dataset.met=lit;
+      if(node.lastElementChild.textContent!==reads[i])node.lastElementChild.textContent=reads[i];
+    }
+  }
   if(goals?.walk){
     const route=$('.roomRoute');
     route.dataset.open=s.exitOpen?'1':'0';
@@ -1375,7 +1407,9 @@ function pausePanel(){
       `<button type="button" class="pauseSkill" data-action="pauseSkill:${index}" aria-label="${card.name}" aria-controls="pauseSkillDetail" aria-pressed="false"${learnedGrade(card).frame}>${skillIcon(card)}</button>`).join(''):
       '<p class="pauseEmpty">尚未獲得技能</p>'}</div>
     <div class="pauseSkillDetail" id="pauseSkillDetail" role="status" hidden></div>
-    </section><div class="pauseActions">${btn('quit','退出戰鬥','pauseQuit')}${btn('resume','繼續遊戲','green')}</div>`,{close:null,cls:'pauseBoard'});
+    </section><div class="pauseActions">${btn('quit','退出戰鬥','pauseQuit')}${btn('resume','繼續遊戲','green')}</div>
+    <div class="pauseEnergy" aria-label="體力">${I('bolt')}${data.energy} / ${stamina.cap}</div>
+    ${towerFloor||outing?'':btn('retry','再來一局<small>'+(data.energy<stamina.entry?'自由練習':I('bolt')+stamina.entry)+'</small>','pauseRetry')}`,{close:null,cls:'pauseBoard'});
 }
 function pauseSkill(index){
   if(page!=='pause')return;
@@ -1419,6 +1453,7 @@ function finish(s,quit=false){
   if(!arena)return;
   syncProgress();if(superseded())return;
   fair.dispose();arena.dispose();arena=null;Sound.scene('off');if(!s.win)play('lose');
+  game.querySelector('.choiceGain')?.remove();
   refresh();
   if(runOwner){delete data.activeRun;runOwner=''}
   // 洞窟結算會先刷新大廳，等它完成後才保留這一局的快照。
@@ -1432,6 +1467,7 @@ function finish(s,quit=false){
   const coins=training?0:Math.floor(s.coins*runGoldPercent/100);
   const grade=Forest.grade(s,goals,revived);
   const xp=training?0:s.kills*account.xpPerKill+(s.win?(hard?account.hardClearXp:account.clearXp):0);
+  let record=false,saved=true;
   let drops=[];
   let loot='';
   if(!training){
@@ -1443,6 +1479,7 @@ function finish(s,quit=false){
     const progress=s.win?(timed?current.time:current.count):
       timed&&!s.timed?timedProgressFromRooms(completed,goals,current):
       goals.legacy?Math.floor(completed*current.count/s.waves):completed;
+    record=progress>data.bestProgress[id];
     data.bestProgress[id]=Math.max(data.bestProgress[id],progress);
     // 舊章節續玩沿用原房間。結算時將進度換成現行通關寶箱的單位。
     const score=Math.floor(progress/progressStep(current));
@@ -1461,56 +1498,95 @@ function finish(s,quit=false){
       data.stars[id]=Math.max(data.stars[id]||0,grade.stars);
       data.dayWins++;data.weekWins++;data.wins++;data.best[id]=Math.min(s.seconds,data.best[id]??Infinity);
     }
-    save();
+    saved=save();
   }
-  finalStats={s,first,coins,quit,loot,grade,xp,drops};results();
+  finalStats={s,first,coins,loot,grade,xp,drops,record,saved};results();
   runEnd(s,quit,{training,first,stars:grade.stars,tests:grade.tests,limit:goals.timed?goals.goal:goals.time,hitLimit:goals.hits,
     gold:coins,xp,loot,drops:drops.length});
 }
-function resultLoot(coins,loot){
-  // 直接展示已結算的明細，不從擊殺數或背包反推掉落。
-  if(training)return '<div class="resultPractice">自由練習，不計獎勵與紀錄</div>';
-  const chip=(icon,name,amount)=>`<div class="resultChip">${I(icon)}<div><small>${name}</small><b${icon==='coin'?' class="wallet"':''}>${amount}</b></div></div>`;
-  const rewards=[chip('coin','金幣','+'+coins)];
-  let drop='';
+// 只用本局結算收據，從統計或符文詳情返回時不再結算。
+function resultLoot({coins,xp,loot,drops}){
+  if(training)return '<h3>自由練習</h3><div class="resultPractice">本局不計獎勵與紀錄</div>';
+  if(!coins&&!xp&&!loot&&!drops.length)return '<h3>本局未獲得獎勵</h3>';
+  const tile=(kind,art,label,value,hint)=>`<button type="button" class="${kind}" aria-label="${label}，${hint}">${art}${value}</button>`;
+  const rewards=[
+    coins?tile('resultChip',I('coin'),'金幣','<b class="wallet">+'+coins+'</b>','可用於強化裝備'):'',
+    xp?tile('xpReport','<span>EXP</span>','帳號經驗','<b>+'+xp+'</b>','可提升帳號等級'):''
+  ];
+  let gear='',receipt='';
   for(const line of loot.split(' · ').filter(Boolean)){
     const slot=ACORN_TABLES.equipment.slots.find(slot=>line.includes(slot.name));
     if(slot){
       const end=line.indexOf(slot.name)+slot.name.length;
-      drop=`<div class="resultDrop">${I(slot.id)}${line.slice(0,end)}<b>${I('check')}${line.slice(end)}</b></div>`;
+      const item=line.slice(0,end),status=line.slice(end);
+      gear=tile('resultGear gro-q'+ACORN_TABLES.equipment.grades.findIndex(g=>item.startsWith(g)),
+        I(slot.id),item,'',status);
+      receipt='<span class="resultDrop">'+item+'　'+status+'</span>';
     }else{
-      const [label,...value]=line.split(' ');
-      rewards.push(chip(label==='卷軸'?'scroll':'chest',label,value.join(' ')));
+      const [label,value]=line.split(' '),scroll=label==='卷軸';
+      rewards.push(tile('resultChip',I(scroll?'scroll':'crateKey'),label,'<b>'+value+'</b>',
+        scroll?'可用於強化裝備':'可開啟裝備箱'));
     }
   }
-  return '<div class="resultItems">'+rewards.join('')+'</div>'+drop;
+  return `<h3>獲得獎勵</h3><div class="resultItems">${rewards.join('')}${gear}${camp.receipt(drops)}</div>
+    <div class="lootCaption" role="status">${receipt}</div>`;
 }
 function results(){
-  const {s,first,coins,quit,loot,grade,xp}=finalStats;
-  const {earned,target}=accountProgress(),free=data.energy<stamina.entry;
-  const score=s.timed?completedProgress(s)+' / '+goals.time+' 秒':completedProgress(s)+' / '+s.waves+' '+s.unit;
-  dialog('battle-result',s.win?'冒險成功！':quit?'本局結算':'再接再厲',`
-    <div class="stars" aria-label="${grade.stars} 星">${grade.tests.map(ok=>`<span class="${s.win&&ok?'':'empty'}">${I('star')}</span>`).join('')}</div>
-    <div class="resultStage"><b>${maps[stage-1]}</b><strong>${score}</strong></div>
-    <div class="resultRecord">${hard?'困難':'普通'}　·　歷史${progressText()}</div>
-    ${objectives(s,grade)}
-    <small>本局 Lv. ${s.level}　·　擊敗 ${s.kills} 隻</small>
-    ${s.timed?`<div class="reserveScore">增援擊退 ${s.bonusKills} 隻${training?'':'　·　通關最佳 '+(data.reserveBest?.[stateKey()]??'—')}<br><small>增援另計，不影響星數、任務和獎勵</small></div>`:''}
-    ${training?'':`<div class="xpReport"><div><b>帳號 Lv. ${lv()}</b><strong>經驗 +${xp}</strong><span>${target?earned+' / '+target:'已達等級上限'}</span></div>
-      <div class="xp"><i style="width:${target?earned/target*100:100}%"></i></div></div>`}
-    ${resultLoot(coins,loot)}
-    ${finalStats.drops.length?'<div class="resultRunes">符文入庫'+camp.receipt(finalStats.drops)+'</div>':''}
-    ${first?'<small class="resultFirst">首次通關！回大廳開關卡寶箱。</small>':''}
-    ${expansion.support(s)}${reportButtons(s)}
-    <small class="resultEnergy">${I('bolt')} 體力 ${data.energy} / ${stamina.cap}　·　${free?'練習不消耗體力':hard?'確認後消耗 '+stamina.entry:'再戰消耗 '+stamina.entry}</small>
-    <div class="pair">${btn('home','回大廳')}${btn('start',free?'自由練習':hard?'準備挑戰':'再來一局','green')}</div>`,{close:'home',cls:'runResult'});
+  const {s,first,grade,record,saved}=finalStats;
+  const {level,earned,target}=accountProgress(),free=data.energy<stamina.entry;
+  const progress=completedProgress(s),value=s.timed?clock(progress):progress;
+  const metric=s.timed?'生存時間':s.unit==='間'?'房間數':'波數';
+  const retry=free?'自由練習':hard?'準備挑戰':'再來一局';
+  const xp=training?'<b class="practiceMark">自由練習</b>':`<div class="resultLevel">
+    <b>Lv.${level}</b><div class="xp"><i style="width:${target?earned/target*100:100}%"></i>
+    <span>${target?earned+' / '+target:'已達等級上限'}</span></div></div>`;
+  const caption=first?'首次通關':record?'最佳紀錄':'';
+  dialog('battle-result',s.win?'關卡勝利':'關卡結束',`
+    <div class="resultEnergy">${I('bolt')}${data.energy} / ${stamina.cap}</div>
+    <div class="resultCrest">
+      <div class="resultStage">
+        <span>${hard?'困難':'普通'} · ${metric}</span>
+        <strong class="${s.timed?'timed':''}">${value}</strong>
+        <b>第 ${stage} 章　${maps[stage-1]}</b>
+      </div>
+      ${caption?'<b class="resultBest">'+caption+'</b>':''}
+      <div class="stars" aria-label="${grade.stars} 星">${grade.tests.map(ok=>`<span class="${s.win&&ok?'':'empty'}">${I('star')}</span>`).join('')}</div>
+      ${xp}
+      <div class="resultRecord">${progressText()}</div>
+    </div>
+    <div class="reportActions">
+      ${B('damage',I('target')+'傷害統計')}
+      ${B('learned',I('cards')+'已學能力 <span>'+s.learnedCards.length+'</span>')}
+    </div>
+    <section class="resultAwards">
+      ${resultLoot(finalStats)}
+      ${!saved?'<div class="resultWarning">進度未儲存，請先確認存檔狀態</div>':first?'<div class="resultFirst">首次通關，可回大廳領取關卡寶箱</div>':''}
+    </section>
+    <details class="resultFacts">
+      <summary>本局 Lv. ${s.level}　·　擊敗 ${s.kills} 隻</summary>
+      <div class="resultCriteria">${objectives(s,grade)}${expansion.support(s)}</div>
+    </details>
+    ${s.timed?'<div class="reserveScore">增援擊退 '+s.bonusKills+' 隻'+(training?'':'　·　通關最佳 '+(data.reserveBest?.[stateKey()]??'—'))+'</div>':''}
+    <div class="pair">
+      ${B('home','點擊空白處回大廳','cross resultDismiss','回大廳')}
+      ${B('start','<span aria-hidden="true">↻</span><b>'+retry+(free?'':'<small>'+I('bolt')+' × '+stamina.entry+'</small>')+'</b>','resultRetry')}
+    </div>`,{close:null,cls:'runResult'+(s.win?' won':'')});
+  overlay.querySelector('.shade').dataset.action='home';
+  // 按住獎勵也能先讀說明，不會在放開手指時順帶關掉結算。
+  const tiles=overlay.querySelector('.resultItems');
+  if(!tiles)return;
+  function hint(e){
+    const tile=e.target.closest('button:not(.runeReceipt)');
+    if(tile)overlay.querySelector('.lootCaption').textContent=tile.getAttribute('aria-label');
+  }
+  tiles.addEventListener('pointerdown',hint);
+  tiles.addEventListener('click',hint);
 }
 function route(cmd,sourceSection){
   const [id,arg]=cmd.split(':'),n=Number(arg);
-  if(page==='talents'&&['pets','taskBook','collection'].includes(id))growth.rememberTalents();
+  if(page==='talents'&&['taskBook','collection'].includes(id))growth.rememberTalents();
   if(id==='home'||id==='collection'||Object.hasOwn(hubLinks,id))origins.clear();
   if(id==='collection')return growth.commands.talents();
-  if(id==='pets')return expansion.commands.pets(page==='talents'?'talents':page==='task-book'?'taskBook':'home');
   // 祈願石的捷徑開啟整個收藏頁，切換卡冊不改變返回位置。
   if(page==='inventory'&&id==='taskBook'){
     const back=market.inventoryBack();
@@ -1537,7 +1613,7 @@ function route(cmd,sourceSection){
   if(Object.hasOwn(seals.commands,id))return seals.commands[id](n);
   if(Object.hasOwn(rankings,id))return rankings[id](n);
   if(Object.hasOwn(market.commands,id))return market.commands[id](n,sourceSection);
-  const pages={home,menu,store,help,stats:records,tasks,chest,events,energy,start,pause,stars,starChest,
+  const pages={home,menu,settings,store,help,stats:records,tasks,chest,events,energy,start,pause,stars,starChest,
     hunt:()=>openHunt(false),quickHunt:()=>openHunt(true)};
   if(Object.hasOwn(pages,id))return pages[id]();
   if(Object.hasOwn(camp.commands,id))return camp.commands[id](n);
@@ -1558,10 +1634,19 @@ function route(cmd,sourceSection){
       break;
     case 'huntClaim':case 'quickClaim':claimHunt(id==='quickClaim');break;
     case 'next':case 'prev':stage=(stage-1+maps.length+(id==='next'?1:-1))%maps.length+1;home();break;
-    case 'hard':case 'mode':hard=!hard;home();if(id==='mode')map();else notice(hard?'困難模式，敵人更強，獎勵更多！':'普通模式');break;
+    case 'hard':case 'mode':
+      hard=!hard;home();
+      if(id==='mode')map();
+      else{
+        const toggle=lobby.querySelector('.difficulty');
+        toggle.classList.add('switching');
+        toggle.focus({preventScroll:true});
+        notice(hard?'困難模式，敵人更強，獎勵更多！':'普通模式');
+      }
+      break;
     case 'map':if(arg===undefined)map();else if(maps[n]){stage=n+1;home()}break;
-    case 'music':data.audioChosen=true;data.music=!data.music;Sound.setMusic(data.music);save();menu();break;
-    case 'sfx':data.audioChosen=true;data.sfx=!data.sfx;Sound.setSfx(data.sfx);save();menu();break;
+    case 'music':data.audioChosen=true;data.music=!data.music;Sound.setMusic(data.music);save();settings();break;
+    case 'sfx':data.audioChosen=true;data.sfx=!data.sfx;Sound.setSfx(data.sfx);save();settings();break;
     case 'scout':scout();break;
     case 'reserve':scout(focus,0,!reserveView);break;
     case 'scan':scout(n,0,reserveView);break;
@@ -1614,6 +1699,8 @@ function route(cmd,sourceSection){
     case 'reroll':arena.reroll();break;
     case 'resume':if(arena.resume())unmask();break;
     case 'quit':dialog('quit-confirm','退出戰鬥？',`<p>本局將立即結束，無法再繼續。</p><small>${outing?'退出不計入洞窟紀錄，也沒有首勝獎勵。':towerFloor?'退出不計入試煉成績。':training?'自由練習不計獎勵與戰績。':hard?'主動退出困難挑戰不退體力，本局無收益，不更新最佳進度。':'不退還入場體力。保留已獲金幣和經驗，按進度結算掉落，無通關星。'}</small><div class="pair">${btn('back','取消')}${btn('exit','確定','red')}</div>`,{close:'back'});break;
+    case 'retry':dialog('retry-confirm','再來一局？',`<p>本局將立即結束，重新挑戰${maps[stage-1]}。</p><small>本局依退出戰鬥規則結算。${hard?'困難模式會再次確認並扣除入場體力。':''}</small><div class="pair">${btn('back','取消')}${btn('restart','確定','green')}</div>`,{close:'back'});break;
+    case 'restart':finish(arena.snapshot(),true);start();break;
     case 'back':pausePanel();break;
     case 'exit':case 'giveup':finish(arena.snapshot(),id==='exit');break;
     case 'revive':case 'buyRevive':{
@@ -1633,8 +1720,10 @@ function route(cmd,sourceSection){
 }
 const writes=new Set(['hero','rune','depart','start','climb','music','sfx','confirmShop','sideDraw','sidePay','keyBuy','claim','stamp','mile','drawTalent','openCrate','forge','revive','buyRevive','giveup','exit']);
 for(const id of ['resumeRun','dropRun','relicBreak','relicTrade','againSeal'])writes.add(id);
+for(const id of ['buy','specialOffer'])writes.add(id);
+for(const id of ['againCrate','againSide','againSeal','againTalent'])writes.add(id);
 for(const id of ['confirmHard','starStart','starClaim','hunt','quickHunt','huntClaim','quickClaim'])writes.add(id);
-for(const id of ['gearOff','gearWear','gearConfirm','smithFuse','sealDraw','sealBuy','sealStar','forgeMax','wearHero','wearRune','upgradeHero','digRune'])writes.add(id);
+for(const id of ['gearOff','gearWear','gearConfirm','smithFuse','sealDraw','sealBuy','sealStar','forgeMax','wearHero','wearRune','upgradeHero','startRuins','payRuins','digRune'])writes.add(id);
 function dispatch(b){
   if(page==='lobby-home'||b.closest('.nav'))origins.clear();
   const cmd=b.dataset.action,id=cmd.split(':')[0];
@@ -1648,7 +1737,7 @@ function dispatch(b){
     restoreProgress();L.flush('sync');growth=createGrowth(shared);soundPreference();
   }
   transaction(()=>L.op(cmd,()=>{
-    if(!b.isConnected||b.disabled||(!overlay.hidden&&!overlay.contains(b)))return;
+    if(!b.isConnected||b.disabled||b.closest('[inert]')||(!overlay.hidden&&!overlay.contains(b)))return;
     if(syncProgress()){
       if(!arena){home();notice('另一個分頁已更新進度，請重新選擇。');return}
       if(superseded())return;
@@ -1660,7 +1749,7 @@ function dispatch(b){
       return fight(0,b.dataset.practice==='1');
     }
     if(id==='forge'||id==='forgeMax'||id==='smithFuse')refresh();
-    route(cmd);
+    route(cmd,b.closest('[data-section]')?.dataset.section);
   }));
 }
 game.addEventListener('click',e=>{
@@ -1682,7 +1771,10 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     e.preventDefault();if(page===hudName())pause();
     else if(page==='lobby-home')menu();
-    else overlay.querySelector(page==='pause'?'button[data-action="resume"]':'.cross')?.click();
+    else{
+      const close=overlay.querySelector(page==='pause'?'button[data-action="resume"]':'.cross');
+      if(close)close.click();else if(overlay.querySelector('.hubPage'))home();
+    }
   }
   if(['skill-select','blessing','gift-select','bargain','door'].includes(page)&&/^[123]$/.test(e.key)){
     const decline=page==='bargain'&&e.key==='2'?overlay.querySelector('[data-action="pick:decline"]'):null;
@@ -1703,6 +1795,7 @@ setInterval(()=>L.scope('timer',()=>{
     if(syncProgress()||platform.clock.day()>data.huntDay||(quick&&refresh()))openHunt(quick);
     else if(!quick)updateHunt();
   }else if(page==='task'&&(data.day!==platform.clock.day()||data.week!==platform.clock.week()))tasks();
+  else if(page==='task')for(const el of overlay.querySelectorAll('time[data-reset]'))el.textContent=market.resetLeft(el.dataset.reset);
 }),1000);
 $('#leaves').innerHTML=Array.from({length:23},(_,i)=>`<i style="--x:${(i*47)%100}%;--d:-${i*4.725}s;--t:${8+i%8}s"></i>`).join('');
 // 開啟時各模組補上的欄位另記一筆，不算在第一次操作頭上。

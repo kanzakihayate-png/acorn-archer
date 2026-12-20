@@ -37,15 +37,13 @@ window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,re
     floor=groupOf(n)===groupOf(next())&&cleared()<limit?next():lo;
     tower();
   }
-  let back='home';
   function roster(){
-    const backLabel={home:'回大廳',retower:'返回通天塔',talents:'回天賦卡冊',taskBook:'回聖物'}[back];
     dialog('companions','夥伴圖鑑',`<div class="lead">升級時選到夥伴卡，牠就會跟你冒險！</div>
       <div class="rows">${cast.map(({id,move,tag},i)=>B('pet:'+i,
         `${I(id)}<div><b>${skill(id).name}</b><small>${move}</small></div><strong>${tag}</strong>${I('arrow')}`,'row flock toggle')).join('')}</div>
       <small>同一局可以遇見多位夥伴，結算後各自回家。</small>
-      <div class="pair">${btn('manual',I('cards')+'夥伴卡')}${btn(back,backLabel,'green')}</div>`,
-      {close:back,icon:'scroll',cls:'aviary'});
+      <div class="pair">${btn('manual',I('cards')+'夥伴卡')}${btn('retower','返回通天塔','green')}</div>`,
+      {close:'retower',icon:'scroll',cls:'aviary'});
   }
   function manual(){
     const chorus=skill('chorus');
@@ -69,19 +67,13 @@ window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,re
   function tower(){
     const {lo,hi,group,done}=current(),locked=floor>cleared()+1;
     const action=locked?'先通過第 '+(lo-1)+' 層':done?'再次挑戰':'開始挑戰';
-    const steps=group.floors.map(({type},i)=>{
-      const n=lo+i;
-      return '<div class="towerStop'+(n<=cleared()?' passed':n===floor&&!locked?' current':'')+'">'+
-        '<b>'+n+'</b><span>'+typeName(type)+'</span></div>';
-    }).join('');
     dialog('tower','通天塔',`<div class="towerHeader">
-      ${B('towerlog',I('trophy')+'紀錄','btn mini')}<b>已通過 ${cleared()} / ${limit}</b>${B('rules','!','round towerHelp','通天塔規則')}</div>
-      <div class="towerStage">${I('skyTower')}
-        <div><strong>${range(floor,hi)}</strong><b>${done?'已通關':locked?'尚未開放':'從第 '+floor+' 層開始'}</b></div>
-      </div>
+      ${B('towerlog',I('scroll')+'紀錄','btn mini','通天塔紀錄')}
+      ${B('towerRank',I('trophy')+'排行榜','btn mini green','通天塔排行榜')}
+      ${B('rules','!','round towerHelp','通天塔規則')}</div>
       <div class="towerPath">
         ${B('floor:'+(lo-1),I('arrow'),'round towerPrev','上一組',lo===1)}
-        ${steps}
+        <div class="towerStage">${I('skyTower')}<strong>${range(floor,hi)}</strong></div>
         ${B('floor:'+(hi+1),I('arrow'),'round','下一組',hi===limit)}
       </div>
       <div class="towerPrize"><b>${done?'首通已領取':'首通獎勵'}${group.bonus.length?' · 含里程碑獎勵':''}</b>${loot(group)}</div>
@@ -165,15 +157,14 @@ window.createBelfry=function({data,I,B,btn,medal,dialog,play,home,fight,clock,re
     fight(floor);
   }
   const commands={
-    pets(source='home'){back=source;roster()},roster,manual,pet:info,
+    roster,manual,pet:info,
     tower:()=>select(next()),towerlog:log,rules,retower:tower,
-    floor:select,towerpets(){back='retower';roster()},
+    floor:select,towerpets:roster,
     towerreturn(){home();select(floor)},advance(){home();select(current().hi+1)},
     climb
   };
   return {commands,companion:()=>null,support,finish,
     lobbyFriend:()=>'',
-    petsButton:()=>medal('pets','skylark','夥伴'),
     towerButton:()=>medal('tower','skyTower','通天塔'),
     title:()=>'通天塔 '+range(floor,current().hi)};
 };

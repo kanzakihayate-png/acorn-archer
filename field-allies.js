@@ -335,9 +335,13 @@ window.Forest.makeFieldAllies=function makeFieldAllies(env){
   function pickup(){
     if(!s.hearts.length||hp()<=0||(env.room&&world.eventRoom))return;
     s.hearts=s.hearts.filter(h=>{
-      if(dist(p,h)>unit||hp()>=maxHp())return true;
-      if(env.onHeart)return !env.onHeart();
-      heal(maxHp()*.25,hearts);return false;
+      // 碰到角色身形即可拾取，包含靠在掩體邊緣的紅心。遠處的仍可生命轉化。
+      if(dist(p,h)>unit*2)return true;
+      if(env.onHeart){
+        if(!env.onHeart())return true;
+      }else heal(maxHp()*.25,hearts);
+      puff('ring',h.x,h.y,16,'#ff9991',.24);
+      return false;
     });
   }
   function garden(dt,moving){

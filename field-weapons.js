@@ -218,6 +218,8 @@ window.Forest.makeFieldWeapons=function makeFieldWeapons(env){
     {id:'field10205',color:'#f59353'}
   ].map(spec=>({...spec,...params(spec.id)}));
   const charge=state.charge??={},active=state.active??=[];
+  // 巨箭的蓄力是主武器的發射時鐘。由戰場共用射擊流程套用箭數、連射和命中能力。
+  const giant=()=>has('field10205')?params('field10205'):null;
   function fire(spec,target){
     const start=origin()||p;
     const a=angle(start,target);
@@ -267,15 +269,17 @@ window.Forest.makeFieldWeapons=function makeFieldWeapons(env){
       if(!has(spec.id))continue;
       const target=(!moving||autonomous())&&nearest(p);
       if(!target){charge[spec.id]=0;continue}
-      charge[spec.id]=(charge[spec.id]||0)+dt;
+      const primary=spec.id==='field10205'&&env.chargedShot;
+      charge[spec.id]=(charge[spec.id]||0)+dt*(primary?env.shotRate():1);
       if(charge[spec.id]+epsilon>=spec.HoldTime){
         charge[spec.id]=max(0,charge[spec.id]-spec.HoldTime);
-        fire(spec,target);
+        if(primary)env.chargedShot(target);
+        else fire(spec,target);
       }
     }
     for(let i=active.length-1;i>=0;i--)if(!advance(active[i],dt))active.splice(i,1);
   }
-  function onWave(){
+  function clearTransient(){
     active.length=trail.length=0;
     if(state.bursts)state.bursts.length=0;
     for(const id of Object.keys(charge))delete charge[id];
@@ -376,6 +380,6 @@ window.Forest.makeFieldWeapons=function makeFieldWeapons(env){
     }
     c.restore();
   }
-  return {tick,draw,onWave,onShot,enhancedFreeze,origin,autonomous,attackScale:()=>boost('Attack%'),
+  return {tick,draw,onWave:clearTransient,onClear:clearTransient,onShot,enhancedFreeze,origin,autonomous,giant,attackScale:()=>boost('Attack%'),
     hasteScale:()=>boost('AttackSpeed%'),vulnerability,element,tuneArrow,arrowPower,expired,onArrow,wingHit};
 };

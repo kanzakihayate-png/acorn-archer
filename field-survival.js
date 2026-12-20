@@ -35,10 +35,11 @@ window.Forest.makeFieldSurvival=function makeFieldSurvival(env){
     puff('label',p.x,p.y-30,14,'#b4ffb2',.75,0,-30,'+'+amount);
   }
   function onHeart(){
-    if(hp()<=0||hp()>=maxHp())return false;
+    if(hp()<=0)return false;
     // Item_battle 1 的 2500 暫按萬分比，HeartHpAdd% 乘在本次回復量。
     const before=hp(),bonus=has(heart)?params(heart)['HeartHpAdd%']:0;
-    gain(maxHp()*.25*(1+bonus/100),has(heart)?heart:'heart');
+    // 滿血仍是一次拾取，照常判定心之戰士與幸運心，不產生虛假的治療量。
+    if(before<maxHp())gain(maxHp()*.25*(1+bonus/100),has(heart)?heart:'heart');
     if(hp()>before)puff('label',p.x,p.y-28,12,'#9effbe',.55,0,-30,'+'+(hp()-before));
     // Skill_Trigger 10638/10604，p09 皆為 10，暫解為各自最多生效十次。
     function improve(id,key){
