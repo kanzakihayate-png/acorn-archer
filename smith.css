@@ -1,0 +1,15 @@
+.smithBanner,.smithOutput{display:flex;align-items:center;justify-content:center;gap:5px;color:#fff1c6;background:#255846;border:2px solid var(--ink);border-radius:11px;padding:8px 4px;font-size:15px}
+.smithBanner .icon,.smithOutput .icon{width:24px;height:24px}
+.smithShop .rows{gap:6px;margin:10px 0}
+.row.smithGroup{width:100%;min-height:53px;padding:5px 9px;line-height:1.35;font-size:15px;opacity:1}
+.smithGroup>span{flex:1}
+.smithGroup b{font-size:13px;color:#825539}
+.smithGroup:enabled{background:#ffdf88}
+.smithGroup:enabled b{background:#246343;color:#fff4cc;border-radius:18px;border:2px solid var(--ink);padding:5px 10px}
+.smithRecipe{padding:14px 8px 8px;background:#fff5d2;border:2px solid #9a5932;border-radius:13px}
+.smithInputs{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.smithInputs span{border:2px solid var(--ink);border-radius:10px;background:#b2edc5;padding:5px 7px}
+.smithInputs .icon{height:38px;width:38px}
+.smithInputs small{color:#214a36}
+.smithOutput{flex-wrap:wrap;gap:2px 6px}
+.smithOutput small{width:100%;color:#fff1c6}

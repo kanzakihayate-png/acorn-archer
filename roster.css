@@ -1,0 +1,129 @@
+/* 三頁共用裝備的場景高度和分頁位置。上方保留出戰狀態，下方才更換選項。 */
+.gearHub .wardrobe.roster-display{
+  grid-template-columns:1fr 1.78fr;grid-template-rows:27px minmax(0,1fr) 50px;
+  gap:6px 8px;padding:7px 12px 15px
+}
+.roster-summary{
+  display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;
+  border:1.5px solid #ffedb5;border-radius:14px;padding:0 11px;font-size:13px;
+  background:#2e2119ed;color:#fff2c2;box-shadow:0 2px 2px #63381855
+}
+.roster-sheet .roster-summary small{color:#fff2c2;white-space:nowrap}
+.roster-portrait{margin:0;position:relative;display:grid;place-items:center;min-width:0}
+.roster-portrait .gro-fox{position:absolute;inset:0;grid-area:auto;background-position:center}
+.roster-portrait>.icon{
+  position:absolute;right:0;bottom:0;width:34px;height:34px;padding:3px;
+  border:2px solid var(--ink);border-radius:50%;background:#fff3bd;box-shadow:0 2px #472e1c
+}
+.roster-portrait .gro-emblem{--metal:#7bcfb8;--trim:#408574;width:81px;height:81px}
+.roster-portrait .gro-emblem .icon{width:64px;height:64px}
+.roster-controls{
+  display:grid;flex:1;min-height:0;gap:9px;padding:11px 13px 9px;
+  grid-template-rows:minmax(0,1.12fr) minmax(0,1fr) 40px;
+}
+.roster-book{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.roster-card{
+  display:grid;justify-items:center;align-content:space-evenly;gap:2px;padding:3px 2px 5px;min-width:0;
+  border:2px solid #93582e;border-radius:11px 13px 10px 12px;
+  background:radial-gradient(ellipse at top,#fffae5 22%,#f8d58e);box-shadow:0 2px #b27347;
+}
+.roster-card .icon{width:clamp(37px,calc(37px + var(--extra)*.24),62px);height:auto;aspect-ratio:1;filter:drop-shadow(0 2px #824a243b)}
+.roster-card b{font-size:14px;white-space:nowrap}
+.roster-card span{font-size:11px;line-height:18px;border-radius:8px;padding:0 9px;background:#fff2c5;color:#67401d}
+.roster-card.worn span{background:#23624e;color:var(--milk)}
+.roster-card.locked{border-color:#a38263;background:#e7d5b8}
+.roster-card.locked .icon{filter:grayscale(.8);opacity:.66}
+.roster-card.locked span{background:#ceb89a;color:#492e1c}
+.roster-card.chosen{border-color:#852f17;box-shadow:inset 0 0 0 2px #fffad2,0 0 0 2px #dd5924,0 3px #923710}
+.roster-focus{
+  grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1px 4px;
+  background:#fff8dcfa;border:2px solid #613519;border-radius:10px;
+  padding:3px 10px;text-align:left;font-size:13px;box-shadow:0 2px #643d24
+}
+.roster-focus b{font-size:14px}
+.roster-focus span{text-align:right;color:#225745;white-space:pre}
+.roster-focus small{grid-column:1/-1;text-align:right;white-space:pre}
+.roster-sheet .roster-stats{margin:0;align-self:center;box-shadow:0 2px #643d24}
+.roster-stats>div{line-height:clamp(25px,calc(25px + var(--extra)*.13),33px);grid-template-columns:1.45fr 1fr 1fr}
+.roster-stats b:first-child{font-size:12px}
+.roster-stats .roster-up{color:#105b42;background:#deedbe}
+.roster-stats .roster-down{color:#952918;background:#ffe2c4}
+.roster-sheet .gro-materials{display:grid;align-content:space-evenly;margin:0;padding:3px 12px}
+.roster-sheet .gro-materials .gro-list-label{margin:0;padding:0 2px 1px;font-size:13px}
+.roster-sheet .gro-cost{min-height:25px}
+.roster-sheet .gro-cost.gro-short{color:#9b2d17}
+.roster-sheet .gro-cost .icon{width:21px;height:21px}
+.roster-sheet .pair{margin:0}
+.roster-sheet .pair .btn{flex:1;margin:0}
+.roster-unlock,.roster-sheet .gro-at-cap{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;font-size:15px}
+.roster-unlock{color:#713718;background:#fff5cc;border:1.7px solid #9b6031;border-radius:10px}
+
+/* 符文分頁沿用裝備的場景和分頁高度。 */
+.gearHub .wardrobe.runeBoard{grid-template-columns:52px minmax(0,1fr) 52px;grid-template-rows:1fr;position:relative;gap:3px;padding:6px 16px 17px}
+.runeBoard aside{display:flex;flex-direction:column;justify-content:space-between;align-items:center;min-height:0}
+.runeBoard figure{position:relative;margin:0;min-width:0;height:100%}
+.runeBoard .gro-fox{position:absolute;inset:0 0 25%;height:75%}
+.runeSpecial{position:absolute;inset:0 0 0;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.runeSpecial button{pointer-events:auto}
+.runeBoard figcaption,.runeBoard footer{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:5px;align-items:center;justify-content:center}
+.runeBoard figcaption{bottom:32px}
+.runeBoard figcaption i{background:#563b2e;border:2px solid var(--ink);border-radius:9px;display:grid;place-items:center;width:29px;height:29px;box-shadow:inset 0 0 0 1px #c6955e}
+.runeBoard figcaption .icon{width:19px;height:19px}
+.runeBoard footer{white-space:nowrap;background:#392118ec;border:2px solid #eaae57;box-shadow:0 1px 0 1px var(--ink);border-radius:18px;bottom:15px;color:var(--milk);font:900 14px/1 var(--num);padding:1px 12px}
+.runeBoard footer .icon{height:21px;width:21px}
+.runeSocket,.runeStone{display:grid;position:relative;place-items:center;aspect-ratio:1;border:2px solid var(--ink);border-radius:12px;background:#f7eac8;box-shadow:0 2px #3a2116,inset 0 0 0 2px #fff8cc,inset 0 -5px #71431e40}
+.runeSocket{width:clamp(44px,44px + var(--extra)*.12,52px);padding:0}
+.runeSocket.empty{background:#74371eeb;box-shadow:inset 0 0 0 2px #ffb764,inset 0 6px #2c190b88,0 2px #401e11}
+.runeSocket.empty.runeType1{background:#214f63ed;box-shadow:inset 0 0 0 2px #85e5e9,inset 0 6px #151e2e66,0 2px #401e11}
+.runeSocket.empty.runeType2{background:#50335eee;border-radius:50%}
+.runeSocket.empty .icon{width:65%;height:65%;filter:sepia(1);opacity:.65}
+.runeStone{width:39px;flex:none}
+.runeStone.runeType1{border-radius:10px 10px 45% 45%}
+.runeStone.runeType2{border-radius:50%}
+.runeStone .icon{width:82%;height:82%}
+.runeGrade1{background:#82dc87}
+.runeGrade2{background:#76c5ff}
+.runeGrade3{background:#ce96f9}
+.runeSocket:not(.empty){border:0;background:none;box-shadow:none}
+.runeSocket .runeStone{width:100%}
+.runeSocket.chosen .runeStone,.runeTile.chosen .runeStone{outline:3px solid #fff589;box-shadow:0 0 0 5px #a44021}
+.runeFilters{flex:none;display:flex;gap:6px;margin:7px 10px}
+.runeFilters button{flex:1;font-size:13px;height:32px;border:2px solid #582b1b;box-shadow:0 1px #582b1b;border-radius:11px;background:#ffefbc}
+.runeFilters .chosen:disabled{filter:none;background:#a9381f;color:var(--milk)}
+.runeBag,.sheet .campBag{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+.runeBag{margin:0 9px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px 3px;align-content:start;border:2px solid #633522;background:#b97941;box-shadow:inset 0 3px 6px #51201166;border-radius:12px;flex:1;padding:8px 4px}
+.runeBag:has(>small){align-content:center}
+.runeBag>small{grid-column:1/-1;color:#fff1bd;text-shadow:0 1px var(--ink);font-size:14px}
+.runeTile{flex-direction:column;gap:5px;color:#fff8e4;height:65px;touch-action:pan-y}
+.runeTile .runeStone{width:43px}
+.runeTile b{font-size:12px;text-shadow:0 1px 0 var(--ink)}
+.runeDetail{border:2px solid #794126;border-radius:11px;background:#fff5d0;margin:6px 9px;padding:4px 8px;flex:none;min-height:78px;display:grid;align-content:center;gap:4px}
+.runeSpec,.runeCompare,.runeHint,.ruinsTitle,.ruinsResult,.ruinsResult>span,.resultRunes,.runeReceipt,.runeReward{display:flex;align-items:center;gap:6px}
+.runeSpec{text-align:left;font-size:14px}
+.runeSpec .btn{margin:0 0 3px auto;min-width:62px;font-size:15px;padding:0 10px}
+.runeSpec .runeStone{width:35px}
+.runeSpec small{font-size:11px;line-height:1.35}
+.runeCompare{background:#24574b;color:#fff4c9;font-size:12px;padding:4px;border-radius:7px;justify-content:center;white-space:nowrap}
+.runeHint{justify-content:center;font-size:14px}
+.runeHint>.icon{width:34px;height:34px}
+.sheet .campBag{max-height:152px;gap:5px;padding:2px}
+.campBag button{touch-action:pan-y}
+.ruinsSheet{width:320px;animation:none}
+.ruinsTitle,.ruinsResult,.ruinsResult>span,.resultRunes,.runeReceipt,.runeReward{justify-content:center}
+.ruinsTitle{color:var(--milk);background:#24574b;border:var(--line);border-radius:13px;padding:5px;margin-bottom:8px}
+.ruinsTitle .icon{height:28px;width:28px}
+.ruinsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#593427;border:var(--line);border-radius:12px;padding:9px;margin-bottom:9px}
+.ruinTile{flex-direction:column;border:2px solid #321f14;box-shadow:inset 0 0 0 2px #efb353,0 3px #251708;background:linear-gradient(#ce8544,#984421);height:73px;color:#ffecac;font:900 32px/1 var(--num);text-shadow:0 2px #662908;border-radius:12px}
+.ruinTile .icon{width:39px;height:39px}
+.ruinTile:disabled{filter:none;opacity:.63}
+.ruinTile:is(.keys,.upgrades,.doubles){opacity:1;background:#ffe9a2;color:var(--ink);font:900 14px/1 var(--print);text-shadow:none}
+.ruinTile.upgrades{background:#d4ecd3}
+.ruinTile.doubles{background:#a4daf2}
+.ruinsResult{margin:0 0 6px}
+.ruinsResult>span{font-size:12px}
+.ruinsSheet>.btn{margin:9px auto 3px}
+.resultRunes{margin-top:5px;font-size:13px;color:#21564c}
+.runeReceipt{padding:2px 8px;gap:4px;border:1.5px solid #784628;background:#ffedac;border-radius:9px}
+.resultRunes .runeStone,.ruinsResult .runeStone{width:28px}
+.runeReward{flex-direction:column;gap:10px;margin-bottom:15px}
+.runeReward .runeStone{width:72px}

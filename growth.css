@@ -1,0 +1,324 @@
+/* 紙卡工坊、裝備屬性與天賦卡冊 */
+.sheet.gro-sheet{width:326px;padding:36px 18px 20px}
+.gro-sheet button:focus-visible{outline:3px solid #006681;outline-offset:2px}
+.gro-sheet>.btn{min-width:164px;margin:10px auto}
+.gro-sheet>.btn .icon{width:22px;height:22px}
+.gearHub .item.gro-empty-slot{--trim:#b58442;--metal:#efcd88;border-style:dashed}
+.gro-empty-slot .icon{opacity:.34}
+.gearHub .gro-empty-slot span{font-size:19px;color:#fff}
+.gro-q0{--metal:#f9e8c6;--trim:#c49766}
+.gro-q1{--metal:#aaf0c2;--trim:#509877}
+.gro-q2{--metal:#cab4ff;--trim:#8b61bc}
+.gearHub .item,.gro-sheet .item,.gro-sheet .gro-detail em{
+  background:linear-gradient(#fff9,#fff0 28%),var(--metal);
+  box-shadow:inset 0 -3px var(--trim),inset 0 1px #fff9;
+}
+/* 六個部位、單排主頁籤和備品庫同屏。只捲動下方格子，保留上方出戰狀態。 */
+.gearHub .hubBody{display:flex;flex-direction:column;margin:0;overflow:hidden}
+.gearHub .hubBar .money{border-radius:14px;background:#18352f;padding:3px 8px 3px 4px;line-height:1}
+.gearHub .hubBar .money .icon{width:21px;height:21px}
+.gearHub .wardrobe{
+  flex:none;height:clamp(228px,45%,328px);display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) 36px;
+  gap:3px 5px;align-items:stretch;padding:10px 14px 16px;border:0;border-radius:0;
+  background:linear-gradient(#57260b17,#ffedaf10 58%,#58330980),url(art/meadow.png) center 56%/cover;
+}
+.gearHub .wardrobe>div:not(.gro-fox){grid-row:1/-1;align-content:space-around;gap:6px}
+.gearHub .wardrobe>div:nth-child(3){grid-column:3}
+.gearHub .wardrobe .item{
+  width:clamp(57px,calc(57px + var(--extra)*.14),68px);height:auto;aspect-ratio:1;
+  border:2px solid #3b1f12;box-shadow:inset 0 -4px var(--trim),inset 0 0 0 2px #fff6c4,0 2px 0 #44250e,0 4px 5px #54300e55
+}
+.gearHub .item .icon{width:74%;height:74%}
+.gearHub .item span{font-size:13px;bottom:1px;right:4px}
+.gro-ready{position:absolute;display:grid;place-items:center;line-height:1;font-style:normal;border:1.6px solid var(--ink);
+  top:-4px;left:-4px;background:linear-gradient(#acfb64,#59ca59);color:#174c2e;width:19px;height:19px;border-radius:6px;font-size:17px}
+.gro-fox{grid-row:1;grid-column:2;width:100%;height:100%;background:url(art/fox.png) center bottom/contain no-repeat;filter:drop-shadow(0 3px 1px #58330c63)}
+.gearHub .gro-summary{grid-row:2;grid-column:2;margin:0;align-self:center;gap:6px}
+.gearHub .gro-summary span{min-width:72px;gap:3px;padding:4px 7px;background:#3b241c;color:#fff9d5;border:1.5px solid #ffe4a1;box-shadow:0 1px 2px #4b270e;font:900 14px/1 var(--num)}
+.gearHub .gro-summary i{font:900 16px/21px Georgia,serif;display:block;width:24px;height:25px;border:var(--line);border-radius:50%;background:var(--milk)}
+.gearHub .gro-roster{flex:none;position:relative;gap:3px;margin:-6px 0 0;padding:0 8px;border-bottom:3px solid #47220e}
+.gearHub .gro-roster button{height:36px;font-size:15px;box-shadow:none;border-bottom:0;background:linear-gradient(#fff4d9,#e6b764);border-radius:12px 12px 0 0}
+.gearHub .gro-roster button:enabled{translate:none;scale:1}
+.gearHub .gro-roster .active{margin-top:-5px;height:41px;background:linear-gradient(#398575,#205446);color:#fff2b9;text-shadow:0 2px #20382c;box-shadow:inset 0 3px #6ab195}
+.gro-tools{display:flex;align-items:center;gap:5px;flex:none;margin:0 10px;height:47px}
+.gro-tools b{display:flex;align-items:center;gap:3px;font-size:14px;color:#522813}
+.gro-tools em{font:900 12px/18px var(--num);background:#86442b;color:var(--milk);padding:0 5px;border-radius:10px}
+.gro-tools button,.gro-filters button{position:relative;white-space:nowrap;background:linear-gradient(#fff5d4,#f1cc8f);border:var(--line);border-radius:9px;height:31px;box-shadow:0 2px #5d311b;padding:0 7px;font-size:13px}
+.gro-tools .gro-guide{width:25px;height:25px;font:900 16px Georgia,serif;border-radius:50%;margin-right:auto}
+.gro-tools .gro-smith{background:linear-gradient(#fff195,#ffb52f)}
+.gro-tools .gro-smith .badge{width:12px;height:12px;right:-5px;top:-5px;font-size:0}
+.gro-tools .active,.gro-filters .active{background:linear-gradient(#398575,#205446);color:#fff2b9}
+.gro-filters{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));flex:none;margin:0 10px 8px;gap:3px}
+.gro-filters button{height:29px;font-size:12px;padding:0}
+.gearHub .gro-grid{
+  flex:1;min-height:0;align-items:start;grid-auto-rows:max-content;gap:9px 5px;
+  padding:10px 5px;margin:0 9px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  background:linear-gradient(#dba957,#eac17b);box-shadow:inset 0 3px #bd823d;border-color:#7f431e;
+}
+.gearHub .gro-grid .gro-tile{gap:2px;grid-template-columns:minmax(0,1fr)}
+.gearHub .gro-grid .item{width:min(95%,calc(52px + var(--extra)*.14));height:auto;aspect-ratio:1}
+.gearHub .gro-grid .item .icon{margin:0}
+.gearHub .gro-tile b{font-size:11px;color:#492311}
+.gearHub .gro-tip{display:block;font-size:12px;line-height:1.4;color:#663b1b;padding:5px 0;text-align:center}
+.gro-sheet .gro-detail{
+  background:#fff4d0;border:1.8px solid #92522c;
+  border-radius:10px;padding:8px 6px;box-shadow:0 2px #e0b470;
+}
+.gro-title{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:16px;
+}
+.gro-sheet .gro-detail em{
+  font:900 11px var(--print);border:1.6px solid #342012;
+  padding:2px 7px 4px;border-radius:7px;
+}
+.gro-track{display:flex;gap:3px;justify-content:center;width:85%;margin:7px auto}
+.gro-track i{height:9px;flex:1;background:#dac09b;border:1.5px solid #6f4226;border-radius:4px}
+.gro-track i.lit{background:#47a382;box-shadow:inset 0 1px #bfec9d;border-color:#204534}
+.gro-stats{border-radius:10px;border:2px solid #4d341d;overflow:hidden;background:#fff7d7;margin:0 0 10px}
+.gro-stats>div{display:grid;grid-template-columns:1.26fr 1fr 1fr;font-size:13px;line-height:2.45}
+.gro-stats>div:nth-child(odd){background:#fbe4ae}
+.gro-stats>div:first-child{background:#305f54;color:var(--milk)}
+.gro-stats.gro-total>div:last-child{background:#2b725f;color:var(--milk)}
+.gro-stats b+b{border-left:1px solid #9f774f52;font-family:var(--num)}
+.gro-sheet .gro-roster{margin:0 0 8px}
+.gro-sheet .gro-roster button{height:32px}
+.gro-sheet .gro-short{color:#9b2d17}
+.gro-list-label{display:flex;align-items:baseline;justify-content:space-between;margin:13px 0 7px}
+.gro-grid{border-radius:11px;border:2px solid #965324}
+.gro-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-content:start;gap:10px 3px;padding:10px 5px}
+.gro-tile{display:grid;justify-items:center;gap:5px;align-content:start;min-width:0}
+.gro-tile .item{width:46px;height:48px;display:grid;place-items:center;position:relative}
+.gro-tile b{font-size:11px;line-height:1.35;white-space:nowrap}
+.gearHub .gro-grid:has(.gro-empty){align-content:safe center}
+.gro-empty{grid-column:1/-1;display:grid;justify-items:center;gap:4px;font-size:14px;color:#653718}
+.gro-empty .icon{width:44px;height:44px}
+.gearHub .gro-empty small{margin:0;font-size:12px;color:#653718}
+/* 強化詳情分開顯示物品與套用英雄、符文後的角色數值。 */
+.gro-sheet .gro-piece{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:12px;padding:11px}
+.gro-emblem{display:grid;place-items:center;width:70px;height:70px;border:var(--line);border-radius:14px;
+  background:radial-gradient(#fff7d5,var(--metal) 75%);box-shadow:inset 0 -5px var(--trim),0 2px #b0794b;rotate:-4deg}
+.gro-emblem .icon{width:56px;height:56px;filter:drop-shadow(0 2px #77492654)}
+.gro-piece .gro-title{font-size:17px}
+.gro-origin{display:flex;align-items:center;justify-content:center;font-size:13px;gap:6px;color:#754324;margin:7px 0}
+.gro-origin>span{margin-right:auto}
+.gearHub .gro-tile .item span{background:#315d4c;color:#fff5c9;font:900 11px/1.35 var(--print);
+  -webkit-text-stroke:0;padding:0 3px;bottom:1px;right:1px;border-radius:6px 0}
+.gro-preview{border:2px solid #3b2816;border-radius:10px;background:#fff7df;overflow:hidden;margin:0 0 7px}
+.gro-preview>div{display:grid;grid-template-columns:1fr 1fr 18px 1fr 1fr;align-items:center;min-height:35px;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
+.gro-preview>div:first-child{font-size:12px;min-height:26px;color:#fff6d4;background:#345f50}
+.gro-preview>div:last-child{background:#e4efcb;border-top:1px solid #acc196}
+.gro-preview>div>span:first-child{font-size:13px}
+.gro-preview>div>*{min-width:0;overflow-wrap:anywhere}
+.gro-preview strong,.gro-ok strong{color:#195945}
+.gro-preview.gro-max>div{grid-template-columns:1fr 1fr 1fr}
+.gro-materials{margin:10px 0 8px;padding:0 9px 6px;background:#fff5cc;border:1.7px solid #9b6031;border-radius:10px}
+.gro-materials .gro-list-label{margin:7px 0 5px;padding:0 3px 5px;border-bottom:1.4px dashed #b38356}
+.gro-cost{display:grid;grid-template-columns:26px 36px 1fr auto;gap:3px;align-items:center;min-height:34px;font-size:13px}
+.gro-cost .icon{width:24px;height:24px}
+.gro-cost span{font:900 14px/1.25 var(--num);min-width:0;overflow-wrap:anywhere}
+.gro-cost strong{min-width:48px;background:#daf0c8;padding:3px 5px;border-radius:7px;font-size:12px}
+.gro-cost.gro-short strong{background:#ffd5ab}
+.gro-at-cap,.gro-receipt{display:flex;align-items:center;justify-content:center;gap:5px;color:#215e49;background:#e2efc5;border:1.6px solid #6c8a59;border-radius:9px;margin:10px 0;padding:6px}
+.gro-receipt{font-size:13px}
+.gro-sheet .pair{margin-top:12px}
+.gro-sheet .gro-piece~.pair{margin:7px auto 1px}
+.gro-sheet>.btn.gro-auto{width:100%;height:35px;font-size:14px;gap:3px;margin:4px auto 8px;padding:0 8px}
+.gro-sheet .tips p{margin:7px 0 9px}
+.gro-sheet .tips .icon{width:27px;height:27px}
+/* 天賦卡冊固定品級分項及抽卡列，中央四欄獨立捲動。 */
+.talentHub .hubBody{display:flex;flex-direction:column;overflow:hidden;margin:0 9px;padding-top:6px}
+.talentHub .hubBar .money{padding:3px 7px;background:#18352f;border-radius:16px}
+.talent-grade1{--paper:#fce9c0;--edge:#8e5535;--accent:#ffe9a7}
+.talent-grade2{--paper:#dcf3ff;--edge:#215580;--accent:#76c5fa}
+.talent-grade3{--paper:#eee1ff;--edge:#654786;--accent:#c598f0}
+.gro-sheet .talent-rate-heading{margin:0 0 4px;font-size:14px}
+.gro-sheet .talent-rates{font-size:14px;white-space:nowrap;color:#673783}
+.gro-sheet:has(.talent-rates) p{font-size:12px;line-height:1.4;margin:6px 0}
+.talent-counts{flex:none;display:grid;align-content:center;height:36px}
+.talent-counts>div{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.talent-counts span,.talent-odds .row>span{border:1.5px solid var(--edge);background:var(--paper);box-shadow:inset 0 -3px var(--accent);color:var(--edge);padding:2px 4px 3px;font:900 11px/1.2 var(--print);border-radius:7px}
+.talent-counts span{flex:1;white-space:nowrap}
+.talent-grid{
+  min-height:0;flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:101px;
+  align-content:start;gap:7px 5px;padding:8px 5px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  border:2px solid #5b311c;border-radius:12px;box-shadow:inset 0 4px #612f26;
+  background:repeating-linear-gradient(#a46139 0 104px,#854124 104px 108px)
+}
+.talent-card,.talent-panel{
+  position:relative;background:linear-gradient(#fff8,transparent 40%),linear-gradient(var(--accent),var(--paper) 68%);
+  color:#341912;border:2px solid var(--edge);border-radius:9px;box-shadow:inset 0 0 0 2px #fff7cfb3,inset 0 -5px var(--accent),0 2px 0 #512d1e;
+}
+.talent-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:16px 43px 17px 14px;
+  min-width:0;align-content:center;justify-items:center;align-items:center;gap:0;padding-bottom:2px}
+.talent-card:focus-visible{outline:2px solid #fffafa;outline-offset:1px}
+.talent-card b{font-size:12px;white-space:nowrap;line-height:1.15}
+.talent-card small{font:900 10px/1.15 var(--print);white-space:nowrap;letter-spacing:-.3px;color:var(--edge)}
+.talent-card.complete{box-shadow:inset 0 0 0 2px #fff7c3,inset 0 -6px var(--accent),0 0 0 1px #ffe877,0 3px #512d1e}
+.talent-art{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+  background:radial-gradient(#fffdf3 18%,#ffffff33 65%,transparent 68%);filter:drop-shadow(0 2px #5e2d1c43)}
+.talent-art .icon{width:36px;height:36px}
+.talent-unknown{font:900 26px/1 var(--print);color:var(--edge);opacity:.63;text-shadow:0 1px #fff8}
+.talent-panel .talent-unknown{font-size:52px}
+.talent-stars{display:flex;justify-content:center;align-items:center;gap:0}
+.talent-stars i{display:flex;filter:brightness(.45) saturate(.35);opacity:.5}
+.talent-stars .lit{filter:drop-shadow(0 1px 0 #89441b);opacity:1}
+.talent-stars .icon{width:13px;height:13px}
+.talent-actions{display:grid;grid-template-columns:minmax(0,258px);place-content:center;gap:3px;flex:0 0 70px;padding:2px 4px 6px}
+.talent-actions small{grid-column:1/-1;color:#6e3818;line-height:16px}
+.talent-actions .btn{margin:0;padding:0 6px;min-width:0;white-space:nowrap;font-size:14px;height:37px}
+.talent-actions .icon{width:21px;height:21px}
+.talent-panel{display:grid;place-items:center;gap:6px;margin:3px auto 14px;padding:12px 5px;width:192px;border-radius:15px}
+.talent-panel b{font-size:18px}
+.talent-panel .talent-stars{gap:2px}
+.talent-panel .talent-stars .icon{width:23px;height:23px}
+.talent-panel .prize{width:92px;height:92px;margin:4px}
+.talent-panel .prize .icon{width:68px;height:68px}
+.talent-panel strong{color:var(--edge);font-size:16px}
+.talent-values{background:#fff6dd;border:2px solid #75401c;border-radius:12px;font-size:14px}
+.talent-values>div{display:flex;justify-content:space-between;align-items:center;padding:8px 10px}
+.talent-values>div+div{border-top:1px dashed #885333;color:#17543e}
+.talent-odds{max-height:322px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 2px 4px}
+.talent-odds .row.short{min-height:36px;padding:4px 7px;gap:6px}
+.talent-odds .row b{color:#1e583f;font-size:12px}
+
+/* 揭曉與結果共用整個遊戲畫面，只有按鈕接收點擊，留白交給底下的關閉層。 */
+.sheet.drawPage{
+  --dusk:#103852;--sky:#277b88;--light:#ffe28d;--lift:min(90px,var(--extra));
+  position:absolute;inset:calc(-1 * var(--extra)) 0;width:auto;padding:12px 14px 9px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;
+  border:none;border-radius:0;box-shadow:none;overflow:hidden;isolation:isolate;
+  color:var(--milk);text-shadow:0 2px 1px #1f1a1b;animation:none;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 40%,#ffe7a738,transparent 58%),
+    linear-gradient(180deg,var(--dusk),var(--sky) 40%,var(--dusk) 95%),url(art/grove.png) center/cover;
+  background-blend-mode:normal,hard-light,normal
+}
+.drawPage.drawPage-seal{--dusk:#222057;--sky:#505da2;--light:#bffbff}
+.drawPage.drawPage-talent{--dusk:#0a392f;--sky:#4e875c;--light:#ffe995}
+.drawPage::before,.drawPage::after{content:'';position:absolute;z-index:-1;pointer-events:none}
+.drawPage::before{inset:0;background:linear-gradient(var(--dusk),transparent 43%,var(--dusk) 88%),
+  radial-gradient(ellipse at 50% 39%,var(--sky) 12%,transparent 96%),#12223677}
+.drawPage::after{width:560px;height:560px;left:50%;top:39%;translate:-50% -50%;
+  background:radial-gradient(closest-side,#fff2ae80,transparent 75%),repeating-conic-gradient(from -6deg,#fff7b930 0deg 10deg,transparent 10.5deg 24deg);
+  mask-image:radial-gradient(closest-side,black 35%,transparent)}
+.drawPage button{pointer-events:auto}
+.drawPage .cross{right:12px;top:14px;z-index:6;width:36px;height:36px}
+.drawPage .drawSource{order:-1;font-size:15px;letter-spacing:2px;color:var(--light);line-height:21px}
+.drawSource::before,.drawSource::after{content:'◆';display:inline-block;margin:0 9px;color:var(--light);font-size:9px;vertical-align:2px}
+.drawPage h2{position:relative;inset:auto;translate:none;rotate:-2deg;height:46px;min-width:210px;
+  border:0;background:none;box-shadow:none;color:#ffedaa;letter-spacing:2px;
+  font:900 32px/1.25 var(--print);paint-order:stroke fill;-webkit-text-stroke:5px #4d2b15;
+  text-shadow:0 3px #8e5525,0 5px 0 #251b17,0 7px 10px #17110b75}
+.drawPage h2::before,.drawPage h2::after{content:'✦';color:#fff6c2;font-size:21px;margin:0 5px;-webkit-text-stroke:3px #935521}
+.drawEmblem{display:flex;align-items:center;justify-content:center;width:186px;height:calc(86px + var(--lift)*.34);position:relative}
+.drawEmblem::before{content:'';position:absolute;inset:-32px -16px -10px;background:radial-gradient(closest-side,#fff9b7,#ffbf5066 44%,transparent)}
+.drawEmblem .icon{width:47px;height:48px;filter:drop-shadow(0 3px 1px #30140655)}
+.drawEmblem .icon:first-child{scale:-1 1;margin-right:-12px}
+.drawEmblem .icon:nth-child(2){width:100px;height:100%;z-index:1}
+.drawEmblem .icon:last-child{margin-left:-12px}
+.drawDetail{display:grid;justify-items:center;gap:4px;width:100%;line-height:1.35;font-size:15px;color:var(--light)}
+.drawDetail small{font-size:13px;color:var(--milk);text-shadow:0 1px 2px #121a2e}
+.drawActions{display:flex;justify-content:center;gap:12px;width:100%}
+.drawActions .btn{min-width:0;flex:1;max-width:154px;height:62px;flex-direction:column;gap:2px;
+  margin:4px 0 5px;border-radius:15px;padding:0 3px 3px;font-size:18px;letter-spacing:0;color:#42250f;text-shadow:0 1px #fff9}
+.drawActions .btn.green:enabled{color:#fff8d1;text-shadow:0 2px #143b29;
+  background:linear-gradient(#65c64c,#269049 60%,#1e7a4c);box-shadow:var(--rise),inset 0 3px #c9f787,inset 0 -4px #14543d}
+.drawActions .btn:only-child{max-width:190px}
+.drawActions .btn span{display:flex;align-items:center;gap:4px;font:900 14px/1.2 var(--print)}
+.drawActions .btn .icon{width:21px;height:21px}
+.drawPage .btn.drawDismiss{margin:0;height:36px;letter-spacing:1px;border:0;background:none;box-shadow:none;
+  font-size:14px;color:#fff4d2;text-shadow:0 2px 2px #102034;text-decoration:underline;text-underline-offset:4px}
+.drawPage .crateResults,.drawPage .sealResults{width:100%;text-shadow:none;overflow:visible}
+.drawPage .crateResults.single,.drawPage .sealResults.single{display:flex;justify-content:center;width:100%}
+.drawPage .single :is(.crateReward,.sealReward){width:180px;min-height:206px;grid-template-columns:1fr;padding:12px 6px;gap:5px;
+  border:3px solid var(--trim,#ab7335);border-radius:22px;box-shadow:inset 0 0 0 3px #fff9,0 0 0 2px #ffe69b,0 6px 0 2px #4d3529,0 5px 30px #fff1a180}
+.drawPage .single .icon{grid-row:auto;width:105px;height:105px;filter:drop-shadow(0 4px #593e2138)}
+.drawPage:not(:has(.drawPlaying)) :is(.crateReward,.sealReward,.talent-panel,.talent-values){pointer-events:auto}
+.drawPage .single b{font-size:21px}
+.drawPage .single small{font-size:15px}
+.drawPage .drawActions[inert]{visibility:hidden}
+.drawPage.drawBackdrop{z-index:4}
+@media(prefers-reduced-motion:no-preference){
+  .sheet.drawPage .drawPlaying{position:static;isolation:auto;overflow:visible}
+  .drawPage:has(.drawPlaying) :is(.drawEmblem,.drawDetail){visibility:hidden}
+  .drawPage .drawDismiss{z-index:5}
+  .drawPage .drawPlaying .drawSkip:enabled{position:absolute;border-radius:0;inset:0;z-index:4;overflow:hidden;outline-offset:-4px;
+    translate:none;scale:none;filter:none;--glow:#ffd761;--motion:drawShake}
+  .drawPage .drawPlaying .draw-seal:enabled{--glow:#93f5ea;--motion:drawOrbit}
+  .drawPage .drawPlaying .draw-talent:enabled{--glow:#eeed85;--motion:drawTurn}
+  .drawPage .drawLight{display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+    box-shadow:none;background:radial-gradient(circle,var(--glow),var(--sky) 42%,var(--dusk) 90%);animation:drawLight .76s both}
+  .drawPage .drawLight::before,.drawPage .drawLight::after{content:'';position:absolute;width:640px;aspect-ratio:1;mask-image:radial-gradient(closest-side,black 10%,transparent);
+    background:repeating-conic-gradient(#fff7c35c 0deg 9deg,transparent 10deg 30deg);animation:drawSun .74s ease-out both}
+  .drawPage .drawLight::after{width:142px;border-radius:50%;background:radial-gradient(#fffbe4 12%,transparent 70%);animation:drawGlow .74s both}
+  .drawPage .drawPlaying .drawLight>.icon{width:165px;height:165px;max-height:none;position:relative;filter:drop-shadow(0 6px 1px #30140655);animation:var(--motion) .68s both}
+  .drawPage .drawHint{position:absolute;right:59px;top:16px;bottom:auto;padding:7px 13px;border-radius:15px;color:#fff4cd;background:#142431ba;
+    font-size:14px;line-height:1.2;animation:drawLight .2s var(--drawStart) both}
+}
+
+/* 共用開箱、祈願和天賦揭曉。按鈕只覆蓋獎品，返回鍵隨時可用。 */
+@media(prefers-reduced-motion:no-preference){
+  .sheet:has(>.crateResults,>.sealResults,>.gro-reveal){animation:none}
+  .sheet .drawPlaying{position:relative;isolation:isolate;overflow:hidden}
+  .drawPlaying>*{--drawStart:calc(.54s + var(--drawStep)*.075s)}
+  .drawPlaying>:not(.drawSkip){animation:drawOpen .35s cubic-bezier(.2,.78,.25,1.18) var(--drawStart) both}
+  .drawPlaying:not(.single,.gro-reveal)>:not(.drawSkip){position:relative;
+    animation:drawTurnCard .38s ease-in-out var(--drawStart) both}
+  .drawPlaying:not(.single,.gro-reveal)>:not(.drawSkip)::after{
+    content:'✦';position:absolute;inset:-2px;display:grid;place-items:center;border-radius:inherit;
+    font-size:25px;color:#ffe8a6;text-shadow:0 2px #41250f;
+    background:repeating-linear-gradient(45deg,#fff1 0 2px,transparent 2px 9px),linear-gradient(#407964,#163f37);
+    box-shadow:inset 0 0 0 2px #492711,inset 0 0 0 4px #e9b965;animation:drawCover .38s steps(1) var(--drawStart) both}
+  .drawPlaying .drawSkip:enabled{position:absolute;inset:0;z-index:1;border-radius:12px;overflow:hidden;outline-offset:-4px;
+    translate:none;scale:none;filter:none;--glow:#ffd761;--rim:#9e341e;--motion:drawShake}
+  .drawPlaying .draw-seal:enabled{--glow:#93f5ea;--rim:#293268;--motion:drawOrbit}
+  .drawPlaying .draw-talent:enabled{--glow:#eeed85;--rim:#1c5640;--motion:drawTurn}
+  .drawLight{display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+    background:radial-gradient(ellipse,var(--glow),var(--rim) 85%);box-shadow:inset 0 0 0 2px #341c12a8,inset 0 0 0 4px #fff0a670;
+    border-radius:inherit;animation:drawLight .76s both}
+  .drawLight::before,.drawLight::after{content:'';position:absolute;width:420px;aspect-ratio:1;
+    background:repeating-conic-gradient(#fff7c35c 0deg 9deg,transparent 10deg 30deg);animation:drawSun .74s ease-out both}
+  .drawLight::after{width:142px;border-radius:50%;background:radial-gradient(#fffbe4 12%,transparent 70%);animation:drawGlow .74s both}
+  .drawPlaying .drawLight>.icon{height:81%;max-height:108px;width:auto;position:relative;filter:drop-shadow(0 4px 1px #30140655);animation:var(--motion) .68s both}
+  .drawHint{position:absolute;right:6px;bottom:6px;padding:4px 9px;border-radius:15px;color:#fff4cd;background:#281b18cf;
+    font-size:13px;line-height:1.2;animation:drawLight .2s var(--drawStart) both}
+  @keyframes drawLight{0%,74%{opacity:1}100%{opacity:0}}
+  @keyframes drawSun{from{transform:scale(.2) rotate(-48deg)}to{transform:scale(1.35) rotate(12deg)}}
+  @keyframes drawGlow{0%,64%{opacity:0;transform:scale(.2)}88%{opacity:.95}100%{opacity:0;transform:scale(2.5)}}
+  @keyframes drawShake{0%{transform:translateY(-40%) scale(.6)}30%{transform:translateY(8%) scale(1.08,.87)}45%,67%{transform:rotate(-8deg)}56%{transform:rotate(8deg)}100%{transform:translateY(-9%) scale(1.28)}}
+  @keyframes drawOrbit{from{transform:scale(.2) rotate(-145deg)}70%{transform:scale(.95) rotate(8deg)}to{transform:scale(1.25) rotate(0deg)}}
+  @keyframes drawTurn{from{transform:translateY(45%) rotate(28deg) scale(.5)}65%{transform:rotate(-8deg)}to{transform:perspective(300px) rotateY(82deg) scale(1.2)}}
+  @keyframes drawOpen{from{opacity:0;transform:perspective(240px) rotateY(-72deg) scale(.72)}to{opacity:1;transform:none}}
+  @keyframes drawTurnCard{0%,100%{transform:none}48%{transform:perspective(280px) rotateY(90deg) scale(.92)}}
+  @keyframes drawCover{0%{opacity:1}48%,100%{opacity:0}}
+}
+
+/* 每件都列出最終去向，單抽用一張大卡，連抽以兩欄呈現。 */
+.crateResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:346px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1px 1px 3px}
+.crateReward{display:grid;grid-template-columns:36px minmax(0,1fr);gap:1px 3px;align-items:center;justify-items:center;padding:6px 4px;min-height:56px;border:2px solid var(--trim);border-radius:12px 10px 13px 11px;background:linear-gradient(#fff9db,var(--metal));box-shadow:0 2px #785230,inset 0 -2px #fff8}
+.crateReward .icon{grid-row:1/3;width:34px;height:34px;filter:drop-shadow(0 2px #4b290c33)}
+.crateReward b{font-size:14px;align-self:end}
+.sheet .crateReward small{font-size:12px;color:#423026;align-self:start;white-space:nowrap}
+.crateResults.single{grid-template-columns:166px;justify-content:center}
+.crateResults.single .crateReward{grid-template-columns:1fr;gap:4px;padding:12px}
+.crateResults.single .icon{width:76px;height:76px}
+.crateResults.single b{font-size:19px}
+.crateResults.single small{font-size:15px}
+.crateRates{overflow:hidden;border:2px solid var(--ink);border-radius:12px}
+.crateRates>div{display:grid;grid-template-columns:1fr 1.3fr 1.3fr;align-items:center;min-height:34px;background:var(--metal,#285c4b);font-size:14px}
+.crateRates>div:first-child{color:var(--milk)}
+.crateRates>div+div{border-top:1px solid #805b31}
+.crateRates strong{font:900 17px var(--num)}
+.keyOffer>strong,.keyOffer>b{display:flex;align-items:center;justify-content:center;gap:6px}
+.keyOffer>strong{font-size:19px}
+.keyOffer>strong .icon{width:48px;height:48px}
+.keyOffer>b{background:#ffe2a1;border-radius:10px;padding:7px 3px;margin:6px 0 12px;font-size:14px}
+.keyOffer>b .icon{width:21px;height:21px}
+.keyOffer .pair{margin:8px auto 0}
+.sideCrate .sideOffer>strong{padding:7px 6px;border:1.5px solid #915024;border-radius:14px;background:linear-gradient(#fff8d8,#ffe2a0);font-size:17px}
+.sideCrate .sideOffer p{line-height:1.65}
+.sideCrate .sideOffer em{color:#9a3718;font-style:normal;font-weight:900}
+.sideCrate .sideOffer .gro-short{background:#ffdfc0;border:1px solid #b4602a}
+.sideCrate .sideOffer .pair{margin-top:14px}
+.sideCrate .crateResults+p{font-size:15px;line-height:1.5;margin:12px auto 6px}

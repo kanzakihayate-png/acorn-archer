@@ -1,0 +1,128 @@
+/* 收藏品共用上方導覽。中央展示櫃分開捲動，底下的篩選與祈願常駐。 */
+.sealHub .hubBar h2{font-size:18px}
+.sealHub .hubBody{margin:0 9px;display:flex;flex-direction:column;gap:6px;padding:6px 0;overflow:hidden}
+.sealDraw .icon{width:21px;height:21px}
+.relicCabinet{position:relative;flex:1;min-height:0;border:2px solid #412531;border-radius:14px;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 30%,#78629a,#483557 95%);box-shadow:inset 0 4px 8px #28182d90,0 2px #fff8}
+.relicShelf{height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c6a279 #483550;touch-action:pan-y}
+.relicInfo{position:absolute;z-index:2;top:4px;left:4px;border:2px solid #39252c;border-radius:50%;width:24px;height:24px;
+ background:#fff2cc;box-shadow:0 2px #34213270;color:#3a2425;font:900 16px Georgia,serif}
+.relicInfo::after{content:"";position:absolute;inset:-5px;border-radius:50%}
+.sealGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:112px;
+ background:repeating-linear-gradient(180deg,#ffffff0a 0,transparent 42px,#20192844 82px,#ffda90 82px,#ffebc5 90px,#d9a864 90px,#bd783f 108px,#6b412a 109px,#372538 112px)}
+.grade3{--grade:#4397f4;--dark:#18427c;--pale:#96e3ff}
+.grade4{--grade:#b564ed;--dark:#5e258f;--pale:#f0baff}
+.grade5{--grade:#ff952d;--dark:#9d4112;--pale:#ffe785}
+.grade6{--grade:#e94d54;--dark:#8f182c;--pale:#ffa49d}
+.sealTile{width:100%;min-width:0;display:grid;grid-template-rows:89px 21px;justify-items:stretch;padding:0 2px;color:#2d1b29;letter-spacing:0;
+ border-right:1px solid #34183122;touch-action:pan-y}
+.relicDisplay{width:100%;height:100%;display:grid;place-items:end center;position:relative;isolation:isolate;
+ background:radial-gradient(ellipse at center bottom,#fff2be26 0,transparent 76%)}
+.relicCushion{position:absolute;z-index:-1;inset:auto 2px 3px;height:24px;border-radius:39% 39% 21% 21%/67% 67% 36% 36%;
+ background:radial-gradient(ellipse at 50% 5%,var(--pale),var(--grade) 58%,var(--dark));border:1px solid var(--dark);
+ box-shadow:inset 0 2px 2px #fff7,inset 0 -4px 2px #20042145,0 2px #ffd166,0 4px #593412,0 6px 4px #27183599}
+.sealTile .relicArt{width:55px;height:55px;margin-bottom:18px;filter:drop-shadow(0 3px 2px #2a172c99)}
+.sealTile:not(.owned):not(.ready) .relicArt{filter:grayscale(1) contrast(.78) brightness(.86) drop-shadow(0 3px 2px #29162988)}
+.sealTile>b{font-size:clamp(10px,2.95vw,12px);white-space:nowrap;text-shadow:0 1px #ffefbc;line-height:20px;align-self:center}
+.relicStars{display:flex;justify-content:center;align-items:center;gap:1px;color:#987d60;line-height:1;font-size:17px}
+.relicStars i{font-style:normal;-webkit-text-stroke:1.6px #533123;paint-order:stroke fill}
+.relicStars .rs1{color:#ffdc49}.relicStars .rs2{color:#ff5451}.relicStars .rs3{color:#86fff4;text-shadow:0 0 3px #c44cff}
+.relicDisplay .relicStars,.relicDisplay small{position:absolute;bottom:5px;font-size:12px;color:#ffe6a4;text-shadow:0 1px 2px #210e20}
+.relicDisplay small{background:#27172cdd;padding:1px 5px;border-radius:10px;line-height:1.12;color:#fff}
+.relicDisplay .rs0{color:#39243288}
+.relicDisplay em{position:absolute;right:1px;top:9px;background:#ffe464;color:#522c18;padding:2px 5px;font:bold 11px var(--print);border-radius:7px;border:1px solid #50321a;box-shadow:0 1px #593318}
+.sealTile.ready .relicArt{filter:drop-shadow(0 0 6px #fff09a)}
+.relicEmpty{padding:60px 0;color:#ffebca}
+.relicTabs{display:flex;align-items:center;border:2px solid #3e2434;border-radius:20px;overflow:hidden;margin-inline:auto;
+ background:#35263c;width:168px;flex-shrink:0;box-shadow:0 2px #724230}
+.relicTabs button{height:29px;flex:1;color:#ffeecc;font-size:13px}
+.relicTabs .chosen,.relicTabs .chosen:disabled{background:linear-gradient(#8cebd6,#3abb9b);color:#142d32;filter:none;opacity:1}
+.sealDraw{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;min-height:41px}
+.sealDraw small{font-size:12px;line-height:1.1;margin-left:auto}
+.sealDraw .btn{margin:0;min-width:82px;padding:0 8px;gap:3px}
+.relicLink{border:2px solid #442638;box-shadow:0 2px #43252d;background:#235e58;border-radius:11px;color:#fff6d0;font-size:13px;padding:7px 10px}
+.relicSet{padding:11px 0 8px}
+.relicSet h3{background:#281935b3;color:#fff4dc;border-radius:16px;min-width:154px;padding:4px 10px;font-size:14px;display:inline-flex;align-items:center;gap:8px;justify-content:center;margin:0 auto 2px}
+.relicSet h3 small{color:#84ffab;font-size:12px}
+.relicTiers{margin:5px 8px 0;background:#20143199;border-radius:10px;padding:4px 10px}
+.relicTiers>div{display:grid;grid-template-columns:1fr 1fr 1fr;color:#dcd2e0;text-align:left;font-size:12px;line-height:1.65}
+.relicTiers .lit{color:#82fcc7}
+.relicPopup{width:min(345px,94%);padding:39px 14px 16px;letter-spacing:0}
+.relicPopup .btn{margin:9px auto 3px;min-height:36px}
+.relicPopup .pair{display:flex;align-items:center;gap:6px}
+.relicPopup .pair .btn{flex:1;min-width:0;padding:0 5px;font-size:14px}
+.relicHero{display:grid;grid-template-columns:84px 1fr;text-align:left;gap:9px;margin:4px 0 12px}
+.relicHero>div{text-align:center}
+.relicHero .relicArt{height:80px;width:80px;padding:4px;display:block;margin:auto auto 6px;border:2px solid var(--dark);border-radius:12px;
+ background:radial-gradient(circle,#fff4d3,var(--grade));box-shadow:inset 0 0 0 2px #ffef9c,0 2px #66340c}
+.relicHero section{padding:8px;background:#edce9e;border-radius:11px}
+.relicHero section b{color:var(--dark);font-size:14px}
+.relicHero p{font-size:13px;line-height:1.5;margin:3px 0}
+.relicHero small,.relicLine small{font-size:12px}
+.relicBlock{position:relative;margin:7px 0;text-align:left;border-radius:10px;background:#efd5a5;font-size:14px}
+.relicBlock>b{display:block;padding:5px 10px;background:#be8f62;border-radius:10px 10px 0 0}
+.relicBlock>div{padding:7px 10px;max-height:118px;overflow:auto}
+.relicBlock .relicInfo{left:auto;right:6px;top:3px}
+.relicBlock span,.relicList span,.relicList small,.relicBonus{display:block;line-height:1.55}
+.relicCost{border-radius:8px;padding:5px;background:#613522;color:#fff3c9;font-size:14px}
+.relicList{max-height:min(354px,56vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:11px;margin:10px auto;line-height:1.6;font-size:14px;text-align:left;touch-action:pan-y}
+.relicList>div,.relicList>section,.relicList>span,.relicList>small{background:#f6d79c;padding:6px 9px;margin-bottom:3px;border-radius:8px}
+.relicList small{font-size:12px;color:#643423}
+.relicLine,.sealRate,.sealOffer>div:first-child,.sealOffer>b{display:flex;align-items:center;gap:7px}
+.relicLine .relicArt,.sealRate .relicArt{width:32px;height:32px}
+.relicLine .btn{margin:0 0 0 auto}
+.sealRate strong{margin-left:auto;color:#185349}
+.sealRate b{font-size:13px}
+.sealOffer>div:first-child,.sealOffer>b{justify-content:center}
+.sealOffer>b{background:#ffe2a1;border-radius:9px;padding:7px;margin:7px 0 11px}
+/* 祈願池除底部按鈕外，點按都交給底層的關閉區。 */
+.sheet.drawPage.relicSpring{padding:0;background:linear-gradient(transparent 72%,#07102980 88%,#060c23d9),
+ url(art/relic-spring.webp) 50% 41%/cover no-repeat #0c1233;background-blend-mode:normal}
+.relicSpring h2,.relicSpring .cross .icon{display:none}
+.relicSpring .wishFunds{position:absolute;top:max(5%,env(safe-area-inset-top));right:6%;display:flex;gap:12px}
+.wishFunds span{display:flex;align-items:center;gap:5px;padding:0 10px 0 0;min-width:68px;height:24px;
+ background:#060b20cf;border-radius:14px;box-shadow:0 1px 1px #badeff4a;color:#fff;font-size:15px}
+.wishFunds .icon{width:29px;height:29px;margin-left:-5px;filter:drop-shadow(0 2px 1px #110e2070)}
+.relicSpring .drawActions{position:absolute;bottom:9%;width:84%;gap:22px}
+.relicSpring .drawActions .btn.green:enabled{height:56px;border:2px solid #162b20;border-radius:13px;
+ background:linear-gradient(#a2ef66,#70cb3d 42%,#43aa38 46%,#228a42);color:#fffdeb;
+ text-shadow:0 2px 0 #174728;box-shadow:0 3px #101a25,inset 0 2px #dbffb2,inset 0 -4px #166934}
+.relicSpring .drawActions .btn b{font-size:16px;paint-order:stroke fill;-webkit-text-stroke:2.5px #21492a}
+.relicSpring .drawActions .btn span{gap:2px;font-size:13px;white-space:nowrap}
+.relicSpring .drawActions .btn span:has(.icon + .icon){font-size:12px}
+.relicSpring .drawActions .btn .icon{width:19px;height:19px}
+.drawPage.relicSpring .cross{inset:auto auto 2.1%;width:180px;height:40px;border:0;border-radius:10px;
+ box-shadow:none;background:none;color:#faf5e7;font-size:14px;letter-spacing:1px;text-shadow:0 2px 3px #01071f}
+.relicSpring .cross::after{content:'點按空白處以關閉'}
+.drawPage.relicSpring::before{inset:41% auto auto 49.5%;width:118px;height:118px;translate:-50% -50%;
+ background:radial-gradient(closest-side,#fffec5b0,#ffbb3530 58%,transparent);mix-blend-mode:screen}
+.drawPage.relicSpring::after{width:4px;height:4px;top:54%;left:41%;border-radius:50%;mask-image:none;
+ background:#ffe88e;box-shadow:77px -142px 1px #fff7cb,110px -40px 2px #ffc149,-95px 42px 1px #c6fff7,
+ -47px -92px 0 -1px #fff5d4,34px 57px 1px #ffdb43,-81px -8px 1px #ffeca5,122px 78px 1px #fff0a1}
+.sealResults{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 3px;margin:8px auto}
+.sealResults.single{grid-template-columns:1fr;max-width:144px}
+.sealReward{display:grid;justify-items:center;align-content:center;border-radius:10px;padding:4px 1px;color:#381f2c;
+ background:linear-gradient(var(--pale),#fff6d8);border:1.5px solid var(--dark);font-size:11px;min-height:93px;line-height:1.2}
+.sealReward.whole{box-shadow:inset 0 0 0 2px #fff3a5}
+.sealReward .relicArt{width:42px;height:42px}
+.sealReward small,.relicBonus{font-size:11px}
+.sealReward small{color:var(--dark)}
+.sealReward b{font-size:11px;text-wrap:balance;min-height:2.4em;display:grid;place-items:center}
+.sealReward.whole::before{content:"整件";font-size:10px;background:var(--dark);color:#fff;border-radius:7px;padding:1px 6px}
+.sealReward.whole .relicArt{width:34px;height:34px}
+.sealResults.single .sealReward{font-size:15px;min-height:137px}
+.sealResults.single .relicArt{width:76px;height:76px}
+.sealResults.single .sealReward :is(b,small){font-size:14px}
+.drawPage-seal .relicBonus{display:flex;flex-wrap:wrap;justify-content:center;gap:0 13px;
+ font-size:13px;color:#ffe297;text-shadow:0 1px 3px #140c3e}
+.relicBonus span{white-space:nowrap}
+.drawPage-seal .drawDetail p{margin:4px}
+.drawPage-seal:has(.drawPlaying) .relicBonus{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  .relicSpring::before{animation:relicShine 2.3s ease-in-out infinite alternate}
+  .relicSpring::after{animation:relicMotes 4.8s linear infinite}
+  @keyframes relicShine{from{opacity:.18;scale:.75}to{opacity:.85;scale:1.18}}
+  @keyframes relicMotes{0%,100%{opacity:0}35%,65%{opacity:1}to{transform:translate(13px,-63px)}}
+  .sealTile.ready .relicArt{animation:relicHover 1.6s ease-in-out infinite alternate}
+  @keyframes relicHover{to{translate:0 -4px}}
+}

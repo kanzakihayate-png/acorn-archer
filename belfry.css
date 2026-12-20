@@ -1,0 +1,26 @@
+/* 通天塔沿用橡果的窗框與塔景，畫面僅呈現所選的一組樓層。 */
+.towerHeader,.towerPath,.rankTowerNav{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.towerHeader{margin:0 0 10px;font-size:14px}
+.towerHeader .towerHelp,.towerPath .round,.rankTowerNav .round{width:32px;height:32px}
+.towerHelp{font-size:19px}
+.spire .towerStage{gap:6px;height:115px;text-align:center}
+.spire .towerStage .icon{width:91px;height:91px}
+.spire .towerStage strong{font-size:19px;letter-spacing:0}
+.spire .towerStage b{justify-self:center;padding:3px 10px;border-radius:12px;background:#412017aa;color:var(--milk)}
+.towerPath{margin:13px -4px 12px}
+.towerPrev .icon{scale:-1 1}
+.towerStop{flex:1;display:grid;gap:1px;padding:4px 0;border-radius:8px;background:#efd3a3;border:1.5px solid #b68349;color:#764622;box-shadow:0 2px #b68349}
+.towerStop b{font-size:14px;line-height:18px}
+.towerStop span{font-size:11px}
+.towerStop.current{background:linear-gradient(#fff6b3,#ffb437);border-color:#a75714;box-shadow:inset 0 0 0 1.5px #fffbbf,0 2px #9c5726;color:#482609}
+.towerStop.passed{background:#d8efd1;border-color:#539570;box-shadow:0 2px #43785b;color:#20593f}
+.towerPrize{margin:10px 0 4px;padding:7px 4px 5px;background:#efd29b;border-radius:11px;box-shadow:inset 0 2px #bf8b53}
+.towerPrize>b{font-size:14px;color:#6d3d21}
+.towerLoot{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:4px}
+.towerLoot:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}
+.towerLoot>div{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;text-align:left;column-gap:3px;padding:4px 0;background:#fff4cc;border-radius:7px;font-size:11px;line-height:1.25;white-space:nowrap}
+.towerLoot .icon{grid-row:span 2;width:22px;height:22px}
+.towerLoot b{font-size:13px;color:#27644a}
+.towerHere{display:flex;height:30px;margin:4px auto 0;font-size:13px;color:#26604a;text-decoration:underline;text-underline-offset:3px}
+.rankTowerNav{flex:none;padding:0 10px 4px}
+.rankTabs button[data-action="rankTab:2"]{font-size:12.5px;white-space:nowrap}
