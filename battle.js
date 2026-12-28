@@ -1431,13 +1431,23 @@
     function combatAttack(){
       return attack*boost(lowHealthBonus()?.atkPct||0)*(weapons?.attackScale()??1)*(survival?.attackScale()??1);
     }
+    // 凍結間隔從凍結開始算，所有冰凍來源共用。間隔內不凍結，也不延長進行中的凍結。
+    function startFreeze(e){
+      const {freezeGap,freezeGapBoss}=Forest.cards.researchById.get('fieldFrost');
+      if(world.t+1e-9<(e.freezeReadyAt??0))return false;
+      e.freezeReadyAt=world.t+(e.boss?freezeGapBoss:freezeGap);
+      return true;
+    }
     function applyElement(e,type,id){
       if(e.hp<=0||e.emerging>0)return;
       if(type==='ice'){
-        if(weapons?.enhancedFreeze?.(e))return;
+        const start=startFreeze(e);
+        if(weapons?.enhancedFreeze?.(e,start))return;
         const frost=Forest.cards.researchById.get('fieldFrost');
-        if(!(e.ice>0))puff('ring',e.x,e.y-e.z,e.r*1.55,'#9ce8ff',.25);
-        e.ice=frost.freezeDuration;
+        if(start){
+          puff('ring',e.x,e.y-e.z,e.r*1.55,'#9ce8ff',.25);
+          e.ice=frost.freezeDuration;
+        }
         hit(e,combatAttack()*pct(frost.freezeDamagePct)*(1+stat('IceHurtAdd')),id);
       }else if(type==='fire'){
         if(world.t<(e.fireRefreshAt??0))return;

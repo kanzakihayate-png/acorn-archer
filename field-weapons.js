@@ -152,13 +152,15 @@ window.Forest.makeFieldWeapons=function makeFieldWeapons(env){
     }
   }
   // 120040 把 Buff 4 換成 40。clearWeapon 4000 → Bullet 4000。
-  // 採時間清除時在目標位置結算一次碎冰，重複附冰延長時間而不重複排程。
-  function enhancedFreeze(e){
+  // 採時間清除時在目標位置結算一次碎冰。start 為假代表仍在凍結間隔內，只結算冰傷。
+  function enhancedFreeze(e,start=true){
     if(!has('field12004')||!valid(e))return false;
     const freeze=params('field12004');
-    e.ice=freeze.duration;
-    e.thawBurst=true;
-    puff('ring',e.x,top(e),e.r*1.8,'#ccfaff',.2);
+    if(start){
+      e.ice=freeze.duration;
+      e.thawBurst=true;
+      puff('ring',e.x,top(e),e.r*1.8,'#ccfaff',.2);
+    }
     hit(e,attack()*freeze.damagePct/100,'field12004');
     return true;
   }
