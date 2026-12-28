@@ -1272,7 +1272,7 @@
           world.hearts.push({x:e.x,y:e.y});
           note?.('heartDrop',{id:tag(e),name:e.name,rate:e.hpDropRate});
         }
-        launchBlade(e);
+        launchBlade();
         for(const mod of modules)mod.onKill?.(e,source);
         const killHeal=owned.has('fieldKillHeal')?Forest.cards.researchById.get('fieldKillHeal').killHeal:null;
         // 致命一擊引發反擊擊殺時，不能讓屠魔回復取代復活。
@@ -1413,16 +1413,16 @@
       const ring=hasFieldSkill('fieldHush');
       return ring&&dist(point,p)<ringRadius(ring)?pct(100-ring.slowField.slowPct):1;
     }
-    function launchBlade(defeated){
+    function launchBlade(){
       const blade=hasFieldSkill('fieldBlade')?.killBlade;
       if(!blade)return;
-      if(allies?.launchBlade?.(defeated))return;
-      const target=nearest(defeated);
+      if(allies?.launchBlade?.())return;
+      const target=nearest(p);
       if(!target)return;
-      const {x,y,z}=defeated,origin={x,y:y-z};
+      const origin={x:p.x,y:p.y-2*env.unit}; // 與其他飛劍相同，從主角身邊出發
       for(let n=0;n<blade.count;n++)world.arrows.push({...origin,a:angle(origin,target),target,visited:[],
         power:combatAttack()*pct(blade.damagePct),pierce:0,life:1.7,blade:true,turn:blade.turnDeg*PI/180});
-      puff('ring',x,y-z,18,'#b3e2ad',.22);
+      puff('ring',origin.x,origin.y,18,'#b3e2ad',.22);
     }
     function lowHealthBonus(){
       const bonus=hasFieldSkill('fieldResolve')?.lowHealth;

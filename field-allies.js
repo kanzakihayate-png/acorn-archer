@@ -31,14 +31,16 @@ window.Forest.makeFieldAllies=function makeFieldAllies(env){
   const rage='field17003',swarm='field17005',rebirth='field17012',bomb='field17013',root='field17014';
   const useHearts=()=>has(hearts)||has('field10603')||has('field10638')||has('field10649');
   // Skill_Main.p22 → Character_entity → Weapon_Weapon → Bullet_Bullet。
-  // UTInterval 是 AI 更新間隔。未觀察到動畫鎖，本地每隻一次只維持一枚主彈或一道光線。
+  // UTInterval 是 AI 更新間隔。光束按兩次起射的間距計時，淡出只影響繪製。
+  // 20261220-事件觀察-2，第 24、27、28 波，實錄間距約 .42 秒、含淡出約 .35 秒，遊戲 1.5 倍速。
+  const rayFairy='field14005',iceFairy='field14002';
   const fairies=[
     {id:'field14000',period:.5,color:colors.lightning,element:'lightning',power:.5}, // 120001 / 30001
     {id:'field14003',period:.5,color:colors.poison,element:'poison',power:.4}, // 120004 / 30004
-    {id:'field14005',period:.1,color:'#55e9ff',power:.5,reach:10,width:.1}, // 120006 / 30008
+    {id:rayFairy,period:.63,trail:.52,color:'#55e9ff',power:.5,reach:10,width:.1}, // 120006 / 30008
     {id:'field14006',period:.1,color:'#ffad37',power:.6,reach:2,width:.18}, // 120007 / 30006
     {id:'field14001',period:.5,color:colors.fire,element:'fire',power:.4}, // 120002 / 30002
-    {id:'field14002',period:.5,color:colors.ice,element:'ice',power:.5}, // 120003 / 30003
+    {id:iceFairy,period:.5,color:colors.ice,element:'ice',power:.5}, // 120003 / 30003
     {id:bomber,period:1.5,color:'#f66761',power:.4} // 120005 / 30005
   ];
   const elementalFairies=fairies.filter(f=>f.element);
@@ -53,18 +55,18 @@ window.Forest.makeFieldAllies=function makeFieldAllies(env){
     gain(amount,id);
     if(hp()>before)puff('label',p.x,p.y-28,12,'#9effbe',.55,0,-30,'+'+(hp()-before));
   }
-  function queueBlades(id,amount,origin){
+  function queueBlades(id,amount){
     if(!has(id))return;
     const count=(amount??params(id).count)*(has(doubled)?params(doubled).ExSwardInc:1);
     const interval=params(waves).interval;
-    for(let n=0;n<count;n++)s.blades.push({id,due:s.time+n*interval,angle:turn*n/count-PI/2,...(origin?{origin}:{})});
+    for(let n=0;n<count;n++)s.blades.push({id,due:s.time+n*interval,angle:turn*n/count-PI/2});
     s.blades.sort((a,b)=>a.due-b.due);
   }
   function bladePotion(){queueBlades(vial,params(vial).count)}
-  function launchBlade(defeated){
+  function launchBlade(){
     // 未強化的飛劍追擊延用 Arena 的箭矢與既有存檔。
     if(!has(finisher)||![doubled,enchanted,sharpen,swordRay].some(has))return false;
-    if(nearest(defeated))queueBlades(finisher,rows.get(finisher).killBlade.count,{x:defeated.x,y:height(defeated)});
+    if(nearest(p))queueBlades(finisher,rows.get(finisher).killBlade.count);
     return true;
   }
   function onHurt(loss){if(loss>0)queueBlades(counter)}
@@ -86,10 +88,10 @@ window.Forest.makeFieldAllies=function makeFieldAllies(env){
     }
     if(s.blades.length){
       while(s.blades.length&&s.blades[0].due<=s.time+1e-8){
-        const b=s.blades[0],target=nearest(b.origin??p);
+        const b=s.blades[0],target=nearest(p);
         if(!target)break;
         s.blades.shift();
-        const origin=b.origin??shift(p,2*unit,b.angle); // Const 48，Weapon 11
+        const origin=shift(p,2*unit,b.angle); // 一律以主角為起點。Const 48，Weapon 11
         const boost=has(sharpen)?1+params(sharpen).AttrValue:1;
         const color=has(enchanted)?colors[bladeElements.find(([id])=>has(id))?.[1]]:null;
         fire(origin,target,b.id,{scale:.75*boost,follow:200,color:color||'#9ff6e7',blade:true});
@@ -246,8 +248,8 @@ window.Forest.makeFieldAllies=function makeFieldAllies(env){
       const b=shift(a,50*unit,aim(a,target));
       const targets=lineTargets(a,b,f.width).sort((x,y)=>dist(a,x)-dist(a,y)).slice(0,f.reach);
       if(!targets.length)return;
-      const end=targets.length<f.reach?b:targets.at(-1);
-      s.rays.push({id,a,b:{x:end.x,y:height(end)},life:.21/fairySpeed(),color:f.color});
+      const end=id===rayFairy||targets.length===f.reach?targets.at(-1):b;
+      s.rays.push({id,a,b:{x:end.x,y:height(end)},life:(f.trail??.21)/fairySpeed(),color:f.color});
       for(const e of targets)hit(e,attack()*scale,id);
     }else if(id===bomber){
       // Weapon 30005：蓄 0.8、4 發、間隔 0.2、落點偏移 ±2、半徑 2。
@@ -263,7 +265,7 @@ window.Forest.makeFieldAllies=function makeFieldAllies(env){
     for(const [i,f] of fairies.entries()){
       if(!has(f.id)||!ready(f.id))continue;
       const a=companionSpot(i),target=nearest(a);
-      if(!target||dist(a,target)>unit*50||s.rays.some(b=>b.id===f.id)||s.shots.some(q=>q.id===f.id))continue;
+      if(!target||dist(a,target)>unit*50||(!f.trail&&s.rays.some(b=>b.id===f.id))||s.shots.some(q=>q.id===f.id))continue;
       arm(f.id,f.period/fairySpeed());
       fairyAttack(f,a,target);
     }
@@ -471,12 +473,40 @@ window.Forest.makeFieldAllies=function makeFieldAllies(env){
       oval(-2,-2,2,1.4,white);oval(2,2,1,1,white);c.restore();
     }
     for(const r of s.rays){
-      c.save();c.globalAlpha=min(1,r.life*10);beam(r.a,r.b,r.color);c.restore();
+      const ray=r.id===rayFairy;
+      c.save();c.globalAlpha=min(1,ray?r.life*fairySpeed()/.31:r.life*10);
+      beam(ray?companionSpot(fairies.findIndex(f=>f.id===r.id)):r.a,r.b,r.color);c.restore();
+    }
+    function iceSprite(flap){
+      for(const d of [-1,1]){
+        cut([[4*d,0],[11*d,-5+flap],[10*d,2+flap],[5*d,5]],'#3577cb',1.3);
+        cut([[5*d,0],[10*d,-3+flap],[8*d,2+flap]],'#bffaff');
+      }
+      cut([[-4,3],[0,10],[4,3]],'#3577cb',1.2);
+      cut([[-3,4],[0,8],[0,4]],white);
+      cut([[-6,3],[-7,-7],[-3,-4],[0,-11],[3,-4],[7,-7],[6,3],[0,5]],'#a4f4ff',1.4);
+      cut([[0,-9],[2,-4],[0,-2]],'#3577cb');
+      cut([[-6,0],[-3,-2],[0,-1],[3,-2],[6,0],[4,3],[0,4],[-4,3]],'#142e56');
+      for(const d of [-1,1])oval(d*2.3,1,1,1.6,white);
+    }
+    function raySprite(flap){
+      const gold='#ffbf36';
+      oval(-3,4,5.6,4.5,gold,1.3,-.55);oval(-5,3,3.6,2.6,ink);
+      cut([[-3,1],[-9,-3],[-11,-9+flap],[-6,-6+flap],[-6,-11+flap],[0,-6],[2,0]],white,1.3);
+      cut([[2,2],[11,1-flap],[8,4-flap],[11,6-flap],[5,7],[1,5]],white,1.3);
+      oval(1,-1,6.8,6.8,gold,1.4);oval(1,-1,5,5,'#302659');
+      oval(1,-1,3,3,'#50eaff');oval(2,-2,1.7,1.7,white);
+      cut([[7,-11],[8,-8],[11,-7],[8,-6],[7,-3],[6,-6],[3,-7],[6,-8]],white,.7);
     }
     function sprite(a,f,clone=false){
       c.save();c.translate(a.x,a.y);
       if(clone){c.scale(.72,.72);c.globalAlpha=clamp(a.life,0,.8)}
       if(has(frenzy)||has(fairyPower))oval(0,0,10,10,has(frenzy)?'#ffd65470':'#ec9efa70');
+      if(f.id===iceFairy||f.id===rayFairy){
+        const flap=sin(s.time*21*fairySpeed())*1.7;
+        if(f.id===iceFairy)iceSprite(flap);else raySprite(flap);
+        c.restore();return;
+      }
       for(const side of [-1,1]){
         oval(side*6,-3,5,2.4,'#ffffe5e8',1,side*(-.5+sin(s.time*21*fairySpeed())*.5));
         oval(side*2,6,2.4,3,f.color,1,side*.35);
@@ -497,6 +527,9 @@ window.Forest.makeFieldAllies=function makeFieldAllies(env){
         if(has(enchanted))line({x:-12,y:0},{x:0,y:0},q.color+'a0',5);
         cut([[-8,-1.4],[-5,-1.4],[-5,-4],[-3,-4],[-3,4],[-5,4],[-5,1.4],[-8,1.4]],'#ffbd49',1);
         cut([[-3,-2],[5,-2],[10,0],[5,2],[-3,2]],q.color,1);line({x:-2,y:0},{x:7,y:0},white,1);
+      }else if(q.id===iceFairy||q.id===swarm&&q.element==='ice'){
+        cut([[-7,0],[-3,-3],[8,0],[-3,3]],'#50baff',1);
+        cut([[-6,0],[-3,-2],[7,0]],white);
       }else{
         const r=q.size*unit;
         cut([[0,-r],[-r*3,0],[0,r]],q.color+'a8');

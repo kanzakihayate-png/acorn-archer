@@ -602,6 +602,28 @@
     const fairy=(c,mark)=>path('M21 25Q-6 7 8 32Q3 45 20 39M43 25Q70 7 56 32Q61 45 44 39',paper)+
       path('M19 32Q11 60 30 50Q45 59 45 34Z',c)+oval(32,27,18,16,c,3.3)+
       oval(32,29,13,9,ink,1)+oval(26,28,2.6,4.5,hi,0)+oval(37,28,2.6,4.5,hi,0)+S(mark,46,46,.57);
+    // 暫停格只有 35px。以整隻精靈的輪廓表現冰錐、射線，縮小時不靠角標。
+    const glacier='#a4f4ff',frostBlue='#3577cb';
+    const iceFairy=
+      path('M20 28L3 17L6 37L15 44L10 49L27 48H37L54 49L49 44L58 37L61 17L44 28Z',frostBlue,3.4)+
+      paint('M6 22L18 30L18 40L9 34ZM58 22L46 30L46 40L55 34Z',glacier)+
+      path('M22 40L32 33L42 40L38 52L32 61L26 52Z',sky,3.2)+
+      paint('M32 42L39 43L32 57Z',blue)+line('M26 43L30 51',hi,2.7)+
+      path('M12 32L16 24L13 8L26 15L32 3L38 15L51 8L48 24L52 32L46 42L32 47L18 42Z',sky,3.6)+
+      paint('M16 13L26 19L21 25ZM48 13L38 19L43 25ZM32 7L38 19L32 25L26 19Z',hi)+
+      paint('M32 7V25L38 19Z',frostBlue)+
+      path('M17 31L23 26L32 29L41 26L47 31L43 39L32 42L21 39Z','#142e56',2.5)+
+      oval(25.5,33.5,2.8,4.5,hi,0)+oval(38.5,33.5,2.8,4.5,hi,0);
+    const rayFairy=
+      path('M22 32Q5 33 5 13Q14 22 19 19L17 7Q36 13 34 30Z',paper,3.4)+
+      path('M36 39Q43 32 60 36L51 43L59 47Q50 55 35 48Z',paper,3.4)+
+      path('M36 42C37 56 18 65 5 50L4 41L14 47Q21 49 18 37Z',gold,3.5)+
+      paint('M12 50Q22 52 26 45L29 52Q21 59 12 50Z',hi)+
+      oval(28,33,19,17,paper,3.6)+path('M12 26L16 16L28 20L24 27Z',gold,2.8)+
+      oval(31,33,14,14,gold,3)+oval(31,33,10,10,'#263451',2)+
+      dot(31,33,6,sky)+dot(30,32,3.4,hi)+
+      line('M34 30L54 11',ink,10)+line('M34 30L54 11',sky,6)+line('M34 30L54 11',hi,2.5)+
+      path('M53 3L56 10L62 12L56 15L53 23L50 15L42 12L50 10Z',sun,2.5)+dot(53,12,2,hi);
     const bloom=path('M33 56Q10 57 8 41Q28 39 33 56Q40 35 56 41Q49 58 33 56Z',mint)+
       Array.from({length:6},(_,i)=>rot(i*60,oval(32,12,9,9,gold,2.6),32,25)).join('')+
       oval(32,25,13,13,brown,3)+dot(27,24,3,hi)+dot(37,24,3,hi);
@@ -634,7 +656,7 @@
       10701:speed+S(blade,34,31,.94),10703:B(blade,ray),10704:potion(sky,blue,swordFan),10706:B(sword,hourglass),
       10802:orbit(lime,poison),10803:orbit(sky,art.iceShard),10804:orbit(gold,art.bolt),
       12002:B(art.bolt,up),12004:B(art.iceShard,up),13001:B(comet(orange),skull),13102:twins(comet(gold),20,21),
-      14001:fairy(red,art.fire),14002:fairy(sky,art.iceShard),14004:fairy(purple,bomb),
+      14001:fairy(red,art.fire),14002:iceFairy,14004:fairy(purple,bomb),
       14007:fairy(rose,art.rapidBolt),14100:fairy(mint,up),
       17003:B(bloom,art.fire),17005:B(bloom,fairy(gold,art.wing)),17012:B(bloom,art.heart),
       17013:B(bomb,art.leaf),17014:sprout,101003:twins(art.potion)+gleam(49,13,10),
@@ -669,7 +691,7 @@
         line('M12 15H52V49H12ZM12 15L52 49M52 15L12 49',mint,3)+orb(12,15,sky)+orb(52,15,sky)+orb(12,49,sky)+orb(52,49,sky),
       10901:B(art.boot,art.fire),12001:B(art.fire,up),12003:B(poison,up),13000:comet(red),
       13101:halo(orange,comet(red))+gleam(12,15,9),
-      14000:fairy(gold,art.bolt),14003:fairy(lime,poison),14005:fairy(sky,ray),14006:fairy(orange,crown),
+      14000:fairy(gold,art.bolt),14003:fairy(lime,poison),14005:rayFairy,14006:fairy(orange,crown),
       17000:line('M9 57Q2 15 33 26T52 6M15 57Q27 33 55 43',ink,10)+line('M9 57Q2 15 33 26T52 6M15 57Q27 33 55 43',mint,5)+
         S(art.leaf,20,16,.45)+S(art.leaf,39,43,.49),
       17008:S(bloom,19,24,.61)+S(bloom,43,39,.65),17009:bloom,17016:B(art.heart,bloom)
